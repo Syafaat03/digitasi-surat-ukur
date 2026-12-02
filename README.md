@@ -1,6 +1,9 @@
-# Surat Ukur PDF → DXF
+# DigiTanah
 
-Tool browser untuk digitasi bidang tanah dari Surat Ukur: susun PDF scan, cocokkan dengan data Excel, lalu hasilkan DXF siap AutoCAD.
+Alat browser untuk digitasi bidang tanah. Dua alat dalam satu halaman:
+
+- **Surat Ukur PDF → DXF**: susun PDF scan, cocokkan dengan data Excel, lalu hasilkan DXF siap AutoCAD.
+- **Titik EGStar → DXF**: CSV/DXF GNSS jadi DXF titik + label, proyeksi TM-3 zona 48.1 (datum WGS84, CGCS2000, atau Beijing 1954).
 
 Dibuat oleh Syafaat Muhammad Bahril Huda untuk pekerjaan pemetaan di ATR/BPN.
 

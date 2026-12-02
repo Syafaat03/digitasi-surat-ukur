@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Surat Ukur PDF → DXF (susun PDF, cocokkan Excel, digitasi)</title>
+<title>DigiTanah &mdash; Alat Digitasi Bidang Tanah</title>
 <style>
 :root{
   color-scheme:light;
@@ -131,7 +131,8 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 @media (max-width:640px){.picker{grid-template-columns:1fr}}
 #tool-surat #su-cal{display:none}
 .home-empty{text-align:center;padding:90px 20px;color:var(--mut)}
-.home-empty b{display:block;font-size:17px;color:var(--fg);margin-bottom:6px}
+.home-empty b{display:block;font-size:30px;font-weight:800;color:var(--fg);margin:4px 0;letter-spacing:-.02em}
+.home-empty span{display:block;font-size:13px}
 #home-shell .app-main .hero,#home-shell .app-main .picker{display:none}
 .home-shell .app-main .hero{padding:20px 22px 18px}
 .home-shell .app-main .hero h1{font-size:26px}
@@ -160,7 +161,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 <main>
 <div class="app-shell home-shell" id="home-shell">
   <aside class="app-sidebar" id="home-sidebar">
-    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>ALAT DIGITASI</b><span>Digitasi bidang tanah</span></div></div>
+    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>DigiTanah</b><span>Digitasi bidang tanah</span></div></div>
     <nav class="side-nav">
       <button type="button" class="side-item active" id="home-beranda"><span class="sico">&#8962;</span><span class="slabel">Beranda</span></button>
       <button type="button" class="side-item" id="home-surat"><span class="sico">SU</span><span class="slabel">Surat Ukur PDF &rarr; DXF</span></button>
@@ -175,10 +176,10 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
     </div>
   </aside>
   <div class="app-main">
-    <div class="home-empty" id="home-empty"><b>Selamat datang</b>Alat Digitasi Bidang Tanah</div>
+    <div class="home-empty" id="home-empty"><span>Selamat datang di</span><b>DigiTanah</b><span>Alat Digitasi Bidang Tanah</span></div>
 <header class="hero" id="site-hero">
   <span class="badge">Formulir kerja &mdash; ATR/BPN &middot; Pemetaan Bidang Tanah &middot; Palembang, 2026</span>
-  <h1>Alat Digitasi Bidang Tanah</h1>
+  <h1>DigiTanah</h1>
   <p class="sub">Dua alat kerja dalam satu halaman, masing-masing berdiri sendiri. Pilih Surat Ukur kalau kamu punya PDF scan + Excel bidang, pilih Titik EGStar kalau kamu punya CSV/DXF dari GNSS. Semua diproses di browser, file tidak diunggah ke server.</p>
   <p class="meta">Surat Ukur: skala 1:2500, output DXF + PDF + .SCR, layer 020100 / 080201 / 080202 / 080203 / 040400 &nbsp;|&nbsp; Titik EGStar: TM-3 zona 48.1, CM 103.5, output DXF TITIK/LABEL</p>
 </header>
@@ -212,7 +213,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 <div id="tool-surat" style="display:none">
 <div class="app-shell">
   <aside class="app-sidebar">
-    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>ALAT DIGITASI</b><span>Digitasi bidang tanah</span></div></div>
+    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>DigiTanah</b><span>Digitasi bidang tanah</span></div></div>
     <nav class="side-nav">
       <button type="button" class="side-item active" data-target="su-sec-upload"><span class="sico">01</span><span class="slabel">Digitasi Otomatis</span></button>
       <button type="button" class="side-item" data-target="su-export"><span class="sico">02</span><span class="slabel">Export Data</span></button>
