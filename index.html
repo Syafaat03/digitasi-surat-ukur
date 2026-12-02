@@ -69,6 +69,13 @@ canvas{display:block;max-width:100%;height:auto}
 small{color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
 .grid label{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 11px}
+.eg-wrap{overflow-x:auto;margin-top:10px}
+table.eg-tbl{border-collapse:collapse;width:100%;font-size:13px}
+table.eg-tbl th,table.eg-tbl td{border:1px solid var(--bd);padding:5px 8px;text-align:right;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+table.eg-tbl th:first-child,table.eg-tbl td:first-child{text-align:left;font-family:inherit}
+table.eg-tbl th{background:var(--bg);font-weight:700}
+#eg-msg{margin-top:8px;font-size:13px;color:#b00020;min-height:1.2em}
+.eg-note{font-size:12.5px;color:var(--mut)}
 @media (max-width:640px){.hero{padding:22px 18px}.hero h1{font-size:23px}.steps{grid-template-columns:1fr}main{padding:16px 12px 32px}.card{padding:16px}input[type=number],input[type=text]{width:100%}}
 </style>
 </head>
@@ -78,7 +85,7 @@ small{color:var(--mut)}
   <span class="badge">Formulir kerja &mdash; ATR/BPN &middot; Pemetaan Bidang Tanah &middot; Palembang, 2026</span>
   <h1>Surat Ukur PDF &rarr; DXF</h1>
   <p class="sub">Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD. File hasil dinamai sesuai nama file Excel. Semua diproses di browser, file tidak diunggah ke server.</p>
-  <p class="meta">Skala 1:2500 &nbsp;|&nbsp; Satuan: meter &nbsp;|&nbsp; Output: DXF + PDF + .SCR &nbsp;|&nbsp; Layer: 020100 / 080201 / 080202 / 080203 / 040400</p>
+  <p class="meta">Skala 1:2500 &nbsp;|&nbsp; Satuan: meter &nbsp;|&nbsp; Output: DXF + PDF + .SCR &nbsp;|&nbsp; Layer: 020100 / 080201 / 080202 / 080203 / 040400 &nbsp;|&nbsp; Fitur tambahan: Titik EGStar (CSV/DXF) &rarr; DXF TM-3</p>
   <div class="steps">
     <div class="step"><span class="ico ico1">01</span><b>Upload file</b><span>Excel / CSV bidang + PDF scan Surat Ukur</span></div>
     <div class="step"><span class="ico ico2">02</span><b>Proses</b><span>OCR cocokkan halaman, lalu digitasi otomatis</span></div>
@@ -155,9 +162,28 @@ small{color:var(--mut)}
   <small>Layer DXF: batas bidang (polyline tertutup), NIB, LUAS, SKETSA, LABEL, FRAME, UTARA. Satuan meter.</small>
 </div>
 
+
+<div class="card" id="egstar">
+  <h2>Titik ukur EGStar &rarr; DXF</h2>
+  <p class="hint">CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label. Proyeksi Transverse Mercator TM-3 zona 48.1, meridian tengah 103.5&deg;. Berjalan di browser, tanpa internet, file tidak diunggah.</p>
+  <div class="row">
+    <div class="upload"><label>1. File dari EGStar<small>.csv, .txt, atau .dxf &mdash; kolom: Point name, Latitude, Longitude, Height</small><input type="file" id="eg-file" accept=".csv,.txt,.dxf"></label></div>
+    <label>2. Meridian tengah (derajat desimal)<input type="number" id="eg-cm" value="103.5" step="0.0001"><small>TM-3 zona 48.1 = 103.5. Di EGStar tertulis 103.3 (format derajat-menit). Untuk input DXF, kolom ini tidak dipakai.</small></label>
+    <label>Tinggi teks (m)<input type="number" id="eg-th" value="1" step="0.1"></label>
+    <label>Jarak label dari titik (m)<input type="number" id="eg-off" value="0.5" step="0.1"></label>
+  </div>
+  <div class="btn-row" style="margin-top:14px">
+    <button id="eg-btnDxf" disabled>Unduh DXF titik + label</button>
+    <button id="eg-btnCsv" class="sec" disabled>Unduh CSV X/Y</button>
+  </div>
+  <div id="eg-msg"></div>
+  <div class="eg-wrap"><table class="eg-tbl" id="eg-tbl"></table></div>
+  <p class="eg-note" style="margin-top:10px">DXF hasil: layer <b>TITIK</b> (POINT) dan <b>LABEL</b> (TEXT, digeser dari titik), satuan meter, X = Easting, Y = Northing. Kalau kolom Latitude/Longitude tertukar di export EGStar, diperbaiki otomatis. Kalau input DXF, koordinat dipakai apa adanya dan hanya label yang dipindah ke samping titik.</p>
+</div>
+
 <footer style="border-top:1px solid var(--bd);padding-top:14px;margin-top:4px;color:var(--mut);font-size:12.5px">
   <span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</span><br>
-  Bukan demo generik: layer, skala 1:2500, dan format output mengikuti standar kerja lapangan.
+  Bukan demo generik: layer, skala 1:2500, dan format output mengikuti standar kerja lapangan. Fitur titik EGStar: proyeksi TM-3 zona 48.1, CM 103.5.
 </footer>
 </main>
 
@@ -1511,6 +1537,166 @@ $('dlzip').addEventListener('click',async()=>{
   download(OUTNAME+'_per_bidang.zip',await z.generateAsync({type:'blob'}));
 });
 })();
+
+/* ---------- Fitur: Titik ukur EGStar -> DXF (CSV/DXF, TM-3 zona 48.1) ---------- */
+/* Semua nama diawali eg- / eg untuk menghindari tabrakan dengan kode Surat Ukur di atas. */
+const EG_A_WGS = 6378137.0, EG_F_WGS = 1/298.257223563;
+function egTmForward(latDeg, lonDeg, lon0Deg, k0, E0, N0){
+  const n = EG_F_WGS/(2-EG_F_WGS), n2=n*n, n3=n2*n, n4=n3*n, n5=n4*n, n6=n5*n;
+  const A = EG_A_WGS/(1+n)*(1+n2/4+n4/64+n6/256);
+  const al = [
+    n/2 - 2*n2/3 + 5*n3/16 + 41*n4/180 - 127*n5/288 + 7891*n6/37800,
+    13*n2/48 - 3*n3/5 + 557*n4/1440 + 281*n5/630 - 1983433*n6/1935360,
+    61*n3/240 - 103*n4/140 + 15061*n5/26880 + 167603*n6/181440,
+    49561*n4/161280 - 179*n5/168 + 6601661*n6/7257600,
+    34729*n5/80640 - 3418889*n6/1995840,
+    212378941*n6/319334400
+  ];
+  const rad = Math.PI/180;
+  const phi = latDeg*rad, dl = (lonDeg-lon0Deg)*rad;
+  const c = 2*Math.sqrt(n)/(1+n);
+  const sp = Math.sin(phi);
+  const tt = Math.sinh(Math.atanh(sp) - c*Math.atanh(c*sp));
+  const xi = Math.atan2(tt, Math.cos(dl));
+  const eta = Math.atanh(Math.sin(dl)/Math.sqrt(1+tt*tt));
+  let E = eta, N = xi;
+  for(let j=1;j<=6;j++){
+    E += al[j-1]*Math.cos(2*j*xi)*Math.sinh(2*j*eta);
+    N += al[j-1]*Math.sin(2*j*xi)*Math.cosh(2*j*eta);
+  }
+  return {x: E0 + k0*A*E, y: N0 + k0*A*N};
+}
+function egParseCSV(text){
+  const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()!=='');
+  if(lines.length<2) throw new Error('CSV kosong atau hanya berisi header.');
+  const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+  const head = lines[0].split(sep).map(s=>s.trim().toLowerCase());
+  const find = (...names)=>{ for(const n of names){const i=head.indexOf(n); if(i>=0) return i;} return -1; };
+  const iN = find('point name','name','point'), iLat = find('latitude','lat'),
+        iLon = find('longitude','lon','long'), iZ = find('height','elevation','z');
+  if(iN<0||iLat<0||iLon<0) throw new Error('Kolom Point name / Latitude / Longitude tidak ditemukan. Kolom yang ada: '+head.join(', '));
+  const rows=[]; let tertukar=false;
+  for(let i=1;i<lines.length;i++){
+    const pp = lines[i].split(sep);
+    const name = (pp[iN]||'').trim();
+    const lat = parseFloat(pp[iLat]), lon = parseFloat(pp[iLon]);
+    if(!name || isNaN(lat) || isNaN(lon)) continue;
+    const z = iZ>=0 ? (parseFloat(pp[iZ])||0) : 0;
+    let la=lat, lo=lon;
+    if(Math.abs(la)>90 && Math.abs(lo)<=90){ la=lon; lo=lat; tertukar=true; }
+    rows.push({name,lat:la,lon:lo,z});
+  }
+  if(!rows.length) throw new Error('Tidak ada baris titik yang valid.');
+  rows.tertukar=tertukar;
+  return rows;
+}
+function egParseDXF(text){
+  const L=text.replace(/\r/g,'').split('\n');
+  const pr=[]; for(let i=0;i+1<L.length;i+=2) pr.push([parseInt(L[i].trim(),10), L[i+1]]);
+  let i=0; while(i<pr.length && !(pr[i][0]===2 && pr[i][1].trim()==='ENTITIES')) i++;
+  if(i>=pr.length) throw new Error('Bagian ENTITIES tidak ditemukan. Bukan file DXF yang valid?');
+  const pts=[], labels=[]; let cur=null;
+  const clean=t=>t.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'').replace(/\\\\/g,'\\').trim();
+  const flush=()=>{
+    if(!cur) return;
+    if(cur.t==='POINT' && cur.x!==undefined) pts.push({x:cur.x,y:cur.y,z:cur.z||0});
+    else if(cur.t==='MTEXT') labels.push(clean((cur.extra||'')+(cur.txt||'')));
+    else if(cur.t==='TEXT') labels.push((cur.txt||'').trim());
+    cur=null;
+  };
+  for(i++; i<pr.length; i++){
+    const [c,v]=pr[i];
+    if(c===0){ flush(); const tt=v.trim(); if(tt==='ENDSEC') break; cur={t:tt}; continue; }
+    if(!cur) continue;
+    if(c===10) cur.x=parseFloat(v); else if(c===20) cur.y=parseFloat(v); else if(c===30) cur.z=parseFloat(v);
+    else if(c===1) cur.txt=v; else if(c===3 && cur.t==='MTEXT') cur.extra=(cur.extra||'')+v;
+  }
+  flush();
+  if(!pts.length) throw new Error('Tidak ada entitas POINT di DXF ini.');
+  if(pts.length!==labels.length) throw new Error('Jumlah titik ('+pts.length+') dan label ('+labels.length+') berbeda, jadi pemasangan menurut urutan tidak aman. Pakai CSV.');
+  return pts.map((pp,k)=>({name:labels[k],...pp}));
+}
+function egBuildDXF(pts, th, off){
+  const o=[]; const w=(c,v)=>{o.push(String(c).padStart(3,' '));o.push(String(v));};
+  const f=v=>v.toFixed(4);
+  w(0,'SECTION');w(2,'HEADER');
+  w(9,'$INSUNITS');w(70,6);
+  w(9,'$PDMODE');w(70,3);
+  w(9,'$PDSIZE');w(40,1);
+  w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'TABLES');
+  w(0,'TABLE');w(2,'LTYPE');w(70,1);
+  w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,0);
+  w(0,'ENDTAB');
+  w(0,'TABLE');w(2,'LAYER');w(70,3);
+  for(const [nm,col] of [['0',7],['TITIK',1],['LABEL',3]]){
+    w(0,'LAYER');w(2,nm);w(70,0);w(62,col);w(6,'CONTINUOUS');
+  }
+  w(0,'ENDTAB');
+  w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'ENTITIES');
+  for(const pp of pts){
+    w(0,'POINT');w(8,'TITIK');w(10,f(pp.x));w(20,f(pp.y));w(30,f(pp.z));
+    w(0,'TEXT');w(8,'LABEL');w(10,f(pp.x+off));w(20,f(pp.y+off));w(30,0);
+    w(40,th);w(1,pp.name);
+  }
+  w(0,'ENDSEC');w(0,'EOF');
+  return o.join('\r\n')+'\r\n';
+}
+let egHasil=[], egBaseName='hasil';
+const egEl=id=>document.getElementById(id);
+function egDownload(name, text, mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function egTampil(rows,dariDXF){
+  let h='<tr><th>Titik</th><th>X (Easting)</th><th>Y (Northing)</th><th>Z</th></tr>';
+  for(const pp of rows) h+=`<tr><td>${pp.name}</td><td>${pp.x.toFixed(3)}</td><td>${pp.y.toFixed(3)}</td><td>${pp.z.toFixed(3)}</td></tr>`;
+  egEl('eg-tbl').innerHTML=h;
+  egEl('eg-btnDxf').disabled=false; egEl('eg-btnCsv').disabled=false;
+  if(dariDXF){
+    const aneh=rows.some(pp=>pp.x<100000||pp.x>900000||pp.y<0);
+    egEl('eg-msg').style.color=aneh?'#b00020':'#555';
+    egEl('eg-msg').textContent='Input DXF: koordinat dipakai apa adanya (CM diabaikan), hanya label yang dipindah ke samping titik.'+
+      (aneh?' PERINGATAN: ada X/Y yang tidak wajar (X di luar 100.000-900.000 atau Y negatif), kemungkinan proyeksi di EGStar salah. Pakai CSV.':'');
+  }
+}
+function egHitung(){
+  egEl('eg-msg').textContent=''; egEl('eg-msg').style.color='#b00020';
+  const file=egEl('eg-file').files[0]; if(!file) return;
+  const cm=parseFloat(egEl('eg-cm').value);
+  const adaDXF=/\.dxf$/i.test(file.name);
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      let tukar=false;
+      if(adaDXF) egHasil=egParseDXF(reader.result);
+      else { const rr=egParseCSV(reader.result); tukar=rr.tertukar;
+             egHasil=rr.map(r=>({...r,...egTmForward(r.lat,r.lon,cm,0.9999,200000,1500000)})); }
+      egBaseName=file.name.replace(/\.[^.]+$/,'') + (adaDXF?'_label':'');
+      egTampil(egHasil,adaDXF);
+      if(tukar){ egEl('eg-msg').style.color='#555'; egEl('eg-msg').textContent='Catatan: kolom Latitude dan Longitude di CSV ini tertukar (isinya terbalik dari judul kolomnya). Sudah diperbaiki otomatis.'; }
+    }catch(e){
+      egHasil=[]; egEl('eg-tbl').innerHTML=''; egEl('eg-msg').textContent=e.message;
+      egEl('eg-btnDxf').disabled=true; egEl('eg-btnCsv').disabled=true;
+    }
+  };
+  reader.readAsText(file);
+}
+egEl('eg-file').addEventListener('change',egHitung);
+egEl('eg-cm').addEventListener('change',egHitung);
+egEl('eg-btnDxf').addEventListener('click',()=>{
+  const th=parseFloat(egEl('eg-th').value)||1, off=parseFloat(egEl('eg-off').value);
+  egDownload(egBaseName+'.dxf', egBuildDXF(egHasil,th,isNaN(off)?0.5:off), 'application/dxf');
+});
+egEl('eg-btnCsv').addEventListener('click',()=>{
+  let tt='Point,X,Y,Z,Lat,Lon\r\n';
+  for(const pp of egHasil) tt+=`${pp.name},${pp.x.toFixed(3)},${pp.y.toFixed(3)},${pp.z.toFixed(3)},${pp.lat??''},${pp.lon??''}\r\n`;
+  egDownload(egBaseName+'_XY.csv', tt, 'text/csv');
+});
+
 </script>
 </body>
 </html>
