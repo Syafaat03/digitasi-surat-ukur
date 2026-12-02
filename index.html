@@ -297,23 +297,6 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
   <p class="eg-note" style="margin-top:8px">Menerapkan kalibrasi mengaktifkan &ldquo;Sesuaikan ke luas Excel&rdquo; supaya digitasi berikutnya dipaskan ke luas resmi. Posisi perkiraan hanya untuk pratinjau berskala meter, bukan lokasi bidang yang sebenarnya.</p>
 </div>
 
-<div class="card" id="su-export">
-  <h2>Keterangan bidang &amp; ekspor</h2>
-  <p class="hint">Diisi otomatis dari Excel (baris pertama). Yang diisi akan ditulis sebagai teks di DXF; yang kosong dilewati. DXF tidak menyimpan CRS &mdash; catat zonanya (TM-3 zona 48.1).</p>
-  <div class="cal-grid">
-    <label>Nama pemilik<input type="text" id="su-k-nama" style="width:100%"></label>
-    <label>No. Hak<input type="text" id="su-k-hak" style="width:100%"></label>
-    <label>NIB<input type="text" id="su-k-nib" style="width:100%"></label>
-    <label>Desa / Kelurahan<input type="text" id="su-k-desa" style="width:100%"></label>
-    <label>Kecamatan<input type="text" id="su-k-kec" style="width:100%"></label>
-    <label>Keterangan<input type="text" id="su-k-ket" style="width:100%"></label>
-  </div>
-  <div class="btn-row" style="margin-top:14px">
-    <button id="su-exp-zip">Unduh ZIP: DXF + PDF</button>
-    <button id="su-exp-dxf" class="sec">Unduh DXF saja</button>
-  </div>
-  <p class="eg-note" style="margin-top:8px">GeoJSON / Shapefile / GeoPackage belum tersedia di versi browser ini &mdash; DXF + PDF + .scr adalah format ekspor yang didukung.</p>
-</div>
 </div><!-- /tool-surat -->
 
 <div id="tool-eg" style="display:none">
@@ -1948,37 +1931,13 @@ document.getElementById('nav-home').addEventListener('click', showHome);
 /* ---------- Adaptasi referensi Land Digitizer: langkah + status + kalibrasi + keterangan ---------- */
 /* Semua di luar IIFE Surat Ukur, jadi pakai document.getElementById langsung, bukan $. */
 const suEl=id=>document.getElementById(id);
-function suFillKet(){
-  const lines=(suEl('csv')?.value||'').split(/\r?\n/).filter(l=>l.trim());
-  if(lines.length<2) return;
-  const head=lines[0].split(',').map(s=>s.trim().toLowerCase());
-  const row=lines[1].split(',');
-  const at=name=>{ const i=head.indexOf(name); return i>=0 ? (row[i]||'').trim() : ''; };
-  if(!suEl('su-k-nama').value) suEl('su-k-nama').value=at('pemohon');
-  if(!suEl('su-k-hak').value) suEl('su-k-hak').value=at('no_hak');
-  if(!suEl('su-k-nib').value) suEl('su-k-nib').value=at('nib');
-}
-function suSyncKet(){
-  const ta=suEl('csv'); if(!ta) return;
-  const lines=ta.value.split(/\r?\n/);
-  if(lines.length<2) return;
-  const head=lines[0].split(',').map(s=>s.trim().toLowerCase());
-  const row=lines[1].split(',');
-  const set=(name,val)=>{ const i=head.indexOf(name); if(i>=0) row[i]=val; };
-  set('pemohon', suEl('su-k-nama').value);
-  set('no_hak', suEl('su-k-hak').value);
-  set('nib', suEl('su-k-nib').value);
-  lines[1]=row.join(',');
-  ta.value=lines.join('\n');
-}
 function suUpdateMpp(){
   const sc=parseFloat(suEl('scale')?.value)||2500;
   const mpp=25.4/150*sc/1000;
   suEl('su-mpp').textContent=mpp.toFixed(4)+' m/px';
 }
-suEl('datafile')?.addEventListener('change',()=>{ setTimeout(()=>{ suFillKet(); }, 900); });
 suEl('scale')?.addEventListener('change',suUpdateMpp);
-suEl('pick-surat')?.addEventListener('click',()=>setTimeout(()=>{ suFillKet(); suUpdateMpp(); }, 300));
+suEl('pick-surat')?.addEventListener('click',()=>setTimeout(()=>{ suUpdateMpp(); }, 300));
 document.querySelectorAll('input[name="su-loc"]').forEach(r=>r.addEventListener('change',()=>{
   suEl('su-loc-acuan').style.display = document.querySelector('input[name="su-loc"]:checked')?.value==='acuan' ? '' : 'none';
 }));
@@ -1994,7 +1953,6 @@ suEl('su-apply-cal')?.addEventListener('click',()=>{
   const sc=suEl('su-st-cal'); if(sc) sc.textContent=zona+(acuan?' (titik acuan)':' (sementara)');
   const lg=suEl('log'); if(lg) lg.textContent+='\nKalibrasi diterapkan: '+zona+(luas>0?', luas resmi '+luas+' m2, "Sesuaikan ke luas Excel" diaktifkan untuk Proses berikutnya.':'.');
 });
-['su-k-nama','su-k-hak','su-k-nib'].forEach(id=>suEl(id)?.addEventListener('change',suSyncKet));
 document.querySelectorAll('.app-sidebar .side-logo').forEach(logo=>{
   logo.style.cursor='pointer';
   logo.addEventListener('click',()=>logo.closest('.app-sidebar')?.classList.toggle('expanded'));
@@ -2002,8 +1960,6 @@ document.querySelectorAll('.app-sidebar .side-logo').forEach(logo=>{
 suEl('home-surat')?.addEventListener('click',()=>{ setTool('surat'); });
 suEl('home-eg')?.addEventListener('click',()=>setTool('eg'));
 suEl('home-beranda')?.addEventListener('click',()=>{ showHome(); window.scrollTo({top:0, behavior:'smooth'}); });
-suEl('su-exp-zip')?.addEventListener('click',()=>suEl('dlulzip')?.click());
-suEl('su-exp-dxf')?.addEventListener('click',()=>suEl('dl')?.click());
 
 </script>
 </body>
