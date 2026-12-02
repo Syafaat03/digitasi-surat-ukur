@@ -3,18 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Surat Ukur PDF → DXF (susun PDF, cocokkan Excel, digitasi)</title>
 <style>
 :root{
-  --bg:#f7f5ef; --fg:#1c1a15; --card:#fffdf7; --bd:#d8d1bd; --bd2:#b8b09a;
-  --ac:#14532d; --ac2:#1e3a5f; --ac-soft:#e8efe9; --mut:#6b6658; --mut2:#3f3a2e;
-  --ok:#15803d; --warn:#92400e; --shadow:0 1px 0 rgba(28,26,21,.06), 0 1px 4px rgba(28,26,21,.05);
+  color-scheme:light;
+  --bg:#f4f2ea; --fg:#1c1a15; --card:#ffffff; --bd:#d8d1bd; --bd2:#a8a08a;
+  --ac:#14532d; --ac2:#1e3a5f; --ac-soft:#e9f2ea; --mut:#5f594c; --mut2:#2e2a22;
+  --ok:#15803d; --warn:#92400e; --shadow:0 1px 3px rgba(28,26,21,.10), 0 4px 14px rgba(28,26,21,.06);
   --r:8px;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#171512; --fg:#e8e4d8; --card:#211e19; --bd:#3a352b; --bd2:#57503f;
-  --ac:#7fb89a; --ac2:#8fb4d6; --ac-soft:#1e2e24; --mut:#a8a294; --mut2:#d6d0bf;
-  --shadow:0 1px 4px rgba(0,0,0,.3)}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);background-image:linear-gradient(rgba(20,83,45,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,83,45,.045) 1px,transparent 1px);background-size:40px 40px;color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -78,7 +75,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 #eg-msg{margin-top:8px;font-size:13px;color:#b00020;min-height:1.2em}
 .eg-note{font-size:12.5px;color:var(--mut)}
 .pick{min-height:230px}
-.tico{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:12px;font:800 16px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em;margin-bottom:6px}
+.tico{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;font:800 18px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em;margin:14px 0 4px}
 .tico.t1{background:#dbeafe;color:#1d4ed8}
 .tico.t2{background:#dcfce7;color:#15803d}
 .tool-nav{display:none;align-items:center;gap:12px;margin-bottom:14px}
@@ -86,7 +83,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 .tool-nav button{padding:8px 14px;font-size:13px}
 .tool-nav .cur{font-family:Georgia,"Times New Roman",serif;font-size:17px}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
-.pick{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:18px 20px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
+.pick{background:var(--card);border:1.5px solid var(--bd);border-radius:12px;padding:22px 22px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
 .pick:hover{border-color:var(--bd2)}
 .pick.active{border:2px solid var(--ac);background:var(--ac-soft)}
 .pick .no{font:700 12px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ac);letter-spacing:.08em}
