@@ -119,6 +119,19 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 .cal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .cal-grid label{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 11px}
 @media (max-width:640px){.cal-grid{grid-template-columns:1fr}}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.hero-stats .hs{background:#f9fafb;border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.hero-stats .hs b{display:block;font-size:20px;font-weight:800;color:var(--fg);line-height:1.2}
+.hero-stats .hs span{font-size:12px;color:var(--mut)}
+.pick .feat{list-style:none;margin:14px 0 0;padding:0;font-size:13.5px;color:var(--mut2);line-height:1.9}
+.pick .feat li::before{content:"\2713  ";color:var(--ac);font-weight:700}
+.pick .go{display:inline-block;margin-top:16px;font-size:13px;font-weight:700;color:#fff;background:var(--ac);padding:9px 14px;border-radius:8px}
+.pick:hover{border-color:var(--ac);box-shadow:0 2px 4px rgba(17,24,39,.08),0 8px 20px rgba(17,24,39,.08)}
+.dash-note{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.dash-note .dn{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.dash-note .dn b{display:block;font-size:14.5px;margin-bottom:4px}
+.dash-note .dn span{font-size:13px;color:var(--mut)}
+@media (max-width:640px){.hero-stats{grid-template-columns:1fr 1fr}.dash-note{grid-template-columns:1fr}.picker{grid-template-columns:1fr}}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
 .pick{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px 22px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
 .pick:hover{border-color:var(--bd2)}
@@ -129,7 +142,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 .pick h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:700;font-size:20px;margin:8px 0 4px}
 .pick p{margin:0;color:var(--mut2);font-size:14px;line-height:1.5}
 .pick .meta{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mut);margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}
-.pick .go{margin-top:12px;font-size:13px;font-weight:700;color:var(--ac)}
+.pick .go{margin-top:16px}
 @media (max-width:640px){.hero{padding:22px 18px}.hero h1{font-size:23px}.steps{grid-template-columns:1fr}.picker{grid-template-columns:1fr}main{padding:16px 12px 32px}.card{padding:16px}input[type=number],input[type=text]{width:100%}}
 </style>
 </head>
@@ -140,6 +153,12 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
   <h1>Alat Digitasi Bidang Tanah</h1>
   <p class="sub">Dua alat kerja dalam satu halaman, masing-masing berdiri sendiri. Pilih Surat Ukur kalau kamu punya PDF scan + Excel bidang, pilih Titik EGStar kalau kamu punya CSV/DXF dari GNSS. Semua diproses di browser, file tidak diunggah ke server.</p>
   <p class="meta">Surat Ukur: skala 1:2500, output DXF + PDF + .SCR, layer 020100 / 080201 / 080202 / 080203 / 040400 &nbsp;|&nbsp; Titik EGStar: TM-3 zona 48.1, CM 103.5, output DXF TITIK/LABEL</p>
+  <div class="hero-stats">
+    <div class="hs"><b>2</b><span>Alat kerja</span></div>
+    <div class="hs"><b>100%</b><span>Proses di browser</span></div>
+    <div class="hs"><b>0</b><span>File diunggah ke server</span></div>
+    <div class="hs"><b>1:2500</b><span>Skala Surat Ukur</span></div>
+  </div>
 </header>
 
 <div class="picker" id="picker">
@@ -148,17 +167,25 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
     <span class="tico t1">SU</span>
     <h2>Surat Ukur PDF &rarr; DXF</h2>
     <p>Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD.</p>
+    <ul class="feat"><li>Cocokkan halaman PDF via OCR atau urutan</li><li>Layer batas, NIB, SU, Hak, dan jalan</li><li>Kalibrasi skala &amp; CRS, keterangan bidang</li></ul>
     <p class="meta">Input: Excel/CSV bidang + PDF scan Surat Ukur<br>Output: ZIP &mdash; DXF + PDF + script .scr</p>
-    <p class="go">Pilih alat ini &rarr;</p>
+    <p class="go">Buka alat ini &rarr;</p>
   </div>
   <div class="pick" id="pick-eg" role="button" tabindex="0">
     <span class="no">ALAT 02</span><span class="on">DIPAKAI</span>
     <span class="tico t2">EG</span>
     <h2>Titik EGStar &rarr; DXF</h2>
     <p>CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label, proyeksi TM-3.</p>
+    <ul class="feat"><li>Konversi CSV/DXF GNSS ke TM-3 zona 48.1</li><li>Datum WGS84, CGCS2000, atau Beijing 1954</li><li>DXF titik + label, unduh CSV X/Y</li></ul>
     <p class="meta">Input: CSV/DXF EGStar &mdash; Point name, Lat, Lon, Height<br>Output: DXF layer TITIK/LABEL + CSV X/Y</p>
-    <p class="go">Pilih alat ini &rarr;</p>
+    <p class="go">Buka alat ini &rarr;</p>
   </div>
+</div>
+
+<div class="dash-note">
+  <div class="dn"><b>Tanpa server</b><span>Semua diproses di browser kamu. File tidak diunggah ke mana-mana.</span></div>
+  <div class="dn"><b>Siap AutoCAD</b><span>DXF ber-layer, PDF tersusun, dan script .scr untuk underlay.</span></div>
+  <div class="dn"><b>Kalibrasi TM-3</b><span>Zona 48.1 Palembang dan 49.1, dengan titik acuan bila ada.</span></div>
 </div>
 
 <div class="tool-nav" id="tool-nav">
@@ -341,7 +368,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 </div><!-- /tool-eg -->
 
 <footer id="site-footer" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:4px;color:var(--mut);font-size:12.5px">
-  <span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</span><br>
+  <b style="color:var(--fg)">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</b><br>
   Bukan demo generik: layer, skala 1:2500, dan format output mengikuti standar kerja lapangan. Fitur titik EGStar: proyeksi TM-3 zona 48.1, CM 103.5.
 </footer>
 </main>
