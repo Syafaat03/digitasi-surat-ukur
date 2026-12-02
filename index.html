@@ -76,22 +76,47 @@ table.eg-tbl th:first-child,table.eg-tbl td:first-child{text-align:left;font-fam
 table.eg-tbl th{background:var(--bg);font-weight:700}
 #eg-msg{margin-top:8px;font-size:13px;color:#b00020;min-height:1.2em}
 .eg-note{font-size:12.5px;color:var(--mut)}
-@media (max-width:640px){.hero{padding:22px 18px}.hero h1{font-size:23px}.steps{grid-template-columns:1fr}main{padding:16px 12px 32px}.card{padding:16px}input[type=number],input[type=text]{width:100%}}
+.picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.pick{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:18px 20px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
+.pick:hover{border-color:var(--bd2)}
+.pick.active{border:2px solid var(--ac);background:var(--ac-soft)}
+.pick .no{font:700 12px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ac);letter-spacing:.08em}
+.pick .on{display:none;float:right;font:700 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ac);border:1px solid var(--ac);border-radius:4px;padding:3px 7px}
+.pick.active .on{display:inline-block}
+.pick h2{font-family:Georgia,"Times New Roman",serif;font-size:20px;margin:8px 0 4px}
+.pick p{margin:0;color:var(--mut2);font-size:14px;line-height:1.5}
+.pick .meta{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mut);margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}
+.pick .go{margin-top:12px;font-size:13px;font-weight:700;color:var(--ac)}
+@media (max-width:640px){.hero{padding:22px 18px}.hero h1{font-size:23px}.steps{grid-template-columns:1fr}.picker{grid-template-columns:1fr}main{padding:16px 12px 32px}.card{padding:16px}input[type=number],input[type=text]{width:100%}}
 </style>
 </head>
 <body>
 <main>
 <header class="hero">
   <span class="badge">Formulir kerja &mdash; ATR/BPN &middot; Pemetaan Bidang Tanah &middot; Palembang, 2026</span>
-  <h1>Surat Ukur PDF &rarr; DXF</h1>
-  <p class="sub">Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD. File hasil dinamai sesuai nama file Excel. Semua diproses di browser, file tidak diunggah ke server.</p>
-  <p class="meta">Skala 1:2500 &nbsp;|&nbsp; Satuan: meter &nbsp;|&nbsp; Output: DXF + PDF + .SCR &nbsp;|&nbsp; Layer: 020100 / 080201 / 080202 / 080203 / 040400 &nbsp;|&nbsp; Fitur tambahan: Titik EGStar (CSV/DXF) &rarr; DXF TM-3</p>
-  <div class="steps">
-    <div class="step"><span class="ico ico1">01</span><b>Upload file</b><span>Excel / CSV bidang + PDF scan Surat Ukur</span></div>
-    <div class="step"><span class="ico ico2">02</span><b>Proses</b><span>OCR cocokkan halaman, lalu digitasi otomatis</span></div>
-    <div class="step"><span class="ico ico3">03</span><b>Unduh ZIP</b><span>DXF + PDF tersusun + script .scr siap pakai</span></div>
-  </div>
+  <h1>Alat Digitasi Bidang Tanah</h1>
+  <p class="sub">Dua alat kerja dalam satu halaman, masing-masing berdiri sendiri. Pilih Surat Ukur kalau kamu punya PDF scan + Excel bidang, pilih Titik EGStar kalau kamu punya CSV/DXF dari GNSS. Semua diproses di browser, file tidak diunggah ke server.</p>
+  <p class="meta">Surat Ukur: skala 1:2500, output DXF + PDF + .SCR, layer 020100 / 080201 / 080202 / 080203 / 040400 &nbsp;|&nbsp; Titik EGStar: TM-3 zona 48.1, CM 103.5, output DXF TITIK/LABEL</p>
 </header>
+
+<div class="picker" id="picker">
+  <div class="pick active" id="pick-surat" role="button" tabindex="0">
+    <span class="no">ALAT 01</span><span class="on">DIPAKAI</span>
+    <h2>Surat Ukur PDF &rarr; DXF</h2>
+    <p>Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD.</p>
+    <p class="meta">Input: Excel/CSV bidang + PDF scan Surat Ukur<br>Output: ZIP &mdash; DXF + PDF + script .scr</p>
+    <p class="go">Pilih alat ini &rarr;</p>
+  </div>
+  <div class="pick" id="pick-eg" role="button" tabindex="0">
+    <span class="no">ALAT 02</span><span class="on">DIPAKAI</span>
+    <h2>Titik EGStar &rarr; DXF</h2>
+    <p>CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label, proyeksi TM-3.</p>
+    <p class="meta">Input: CSV/DXF EGStar &mdash; Point name, Lat, Lon, Height<br>Output: DXF layer TITIK/LABEL + CSV X/Y</p>
+    <p class="go">Pilih alat ini &rarr;</p>
+  </div>
+</div>
+
+<div id="tool-surat">
 
 <div class="card">
   <h2>Upload file</h2>
@@ -162,7 +187,9 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   <small>Layer DXF: batas bidang (polyline tertutup), NIB, LUAS, SKETSA, LABEL, FRAME, UTARA. Satuan meter.</small>
 </div>
 
+</div><!-- /tool-surat -->
 
+<div id="tool-eg" style="display:none">
 <div class="card" id="egstar">
   <h2>Titik ukur EGStar &rarr; DXF</h2>
   <p class="hint">CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label. Proyeksi Transverse Mercator TM-3 zona 48.1, meridian tengah 103.5&deg;. Berjalan di browser, tanpa internet, file tidak diunggah.</p>
@@ -180,6 +207,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   <div class="eg-wrap"><table class="eg-tbl" id="eg-tbl"></table></div>
   <p class="eg-note" style="margin-top:10px">DXF hasil: layer <b>TITIK</b> (POINT) dan <b>LABEL</b> (TEXT, digeser dari titik), satuan meter, X = Easting, Y = Northing. Kalau kolom Latitude/Longitude tertukar di export EGStar, diperbaiki otomatis. Kalau input DXF, koordinat dipakai apa adanya dan hanya label yang dipindah ke samping titik.</p>
 </div>
+</div><!-- /tool-eg -->
 
 <footer style="border-top:1px solid var(--bd);padding-top:14px;margin-top:4px;color:var(--mut);font-size:12.5px">
   <span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</span><br>
@@ -1696,6 +1724,21 @@ egEl('eg-btnCsv').addEventListener('click',()=>{
   for(const pp of egHasil) tt+=`${pp.name},${pp.x.toFixed(3)},${pp.y.toFixed(3)},${pp.z.toFixed(3)},${pp.lat??''},${pp.lon??''}\r\n`;
   egDownload(egBaseName+'_XY.csv', tt, 'text/csv');
 });
+
+
+/* ---------- Pemilih alat: Surat Ukur vs Titik EGStar ---------- */
+function setTool(name){
+  const surat = name === 'surat';
+  document.getElementById('tool-surat').style.display = surat ? '' : 'none';
+  document.getElementById('tool-eg').style.display = surat ? 'none' : '';
+  document.getElementById('pick-surat').classList.toggle('active', surat);
+  document.getElementById('pick-eg').classList.toggle('active', !surat);
+  document.getElementById('picker').scrollIntoView({behavior:'smooth', block:'start'});
+}
+document.getElementById('pick-surat').addEventListener('click', ()=>setTool('surat'));
+document.getElementById('pick-eg').addEventListener('click', ()=>setTool('eg'));
+document.getElementById('pick-surat').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('surat'); }});
+document.getElementById('pick-eg').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('eg'); }});
 
 </script>
 </body>
