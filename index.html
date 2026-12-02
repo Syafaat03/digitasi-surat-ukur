@@ -100,7 +100,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </head>
 <body>
 <main>
-<header class="hero">
+<header class="hero" id="site-hero">
   <span class="badge">Formulir kerja &mdash; ATR/BPN &middot; Pemetaan Bidang Tanah &middot; Palembang, 2026</span>
   <h1>Alat Digitasi Bidang Tanah</h1>
   <p class="sub">Dua alat kerja dalam satu halaman, masing-masing berdiri sendiri. Pilih Surat Ukur kalau kamu punya PDF scan + Excel bidang, pilih Titik EGStar kalau kamu punya CSV/DXF dari GNSS. Semua diproses di browser, file tidak diunggah ke server.</p>
@@ -224,7 +224,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </div>
 </div><!-- /tool-eg -->
 
-<footer style="border-top:1px solid var(--bd);padding-top:14px;margin-top:4px;color:var(--mut);font-size:12.5px">
+<footer id="site-footer" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:4px;color:var(--mut);font-size:12.5px">
   <span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</span><br>
   Bukan demo generik: layer, skala 1:2500, dan format output mengikuti standar kerja lapangan. Fitur titik EGStar: proyeksi TM-3 zona 48.1, CM 103.5.
 </footer>
@@ -1743,7 +1743,9 @@ egEl('eg-btnCsv').addEventListener('click',()=>{
 
 /* ---------- Pemilih alat: beranda grid -> masuk ke alat -> kembali ---------- */
 function showHome(){
+  document.getElementById('site-hero').style.display = '';
   document.getElementById('picker').style.display = '';
+  document.getElementById('site-footer').style.display = '';
   document.getElementById('tool-nav').classList.remove('show');
   document.getElementById('tool-surat').style.display = 'none';
   document.getElementById('tool-eg').style.display = 'none';
@@ -1753,7 +1755,10 @@ function showHome(){
 }
 function setTool(name){
   const surat = name === 'surat';
+  // Halaman alat: hanya alat yang dipilih + tombol kembali. Hero, grid, dan footer disembunyikan.
+  document.getElementById('site-hero').style.display = 'none';
   document.getElementById('picker').style.display = 'none';
+  document.getElementById('site-footer').style.display = 'none';
   document.getElementById('tool-nav').classList.add('show');
   document.getElementById('tool-cur').textContent = surat ? 'Surat Ukur PDF \u2192 DXF' : 'Titik EGStar \u2192 DXF';
   document.getElementById('tool-surat').style.display = surat ? '' : 'none';
