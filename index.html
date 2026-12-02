@@ -76,6 +76,14 @@ table.eg-tbl th:first-child,table.eg-tbl td:first-child{text-align:left;font-fam
 table.eg-tbl th{background:var(--bg);font-weight:700}
 #eg-msg{margin-top:8px;font-size:13px;color:#b00020;min-height:1.2em}
 .eg-note{font-size:12.5px;color:var(--mut)}
+.pick{min-height:230px}
+.tico{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:12px;font:800 16px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em;margin-bottom:6px}
+.tico.t1{background:#dbeafe;color:#1d4ed8}
+.tico.t2{background:#dcfce7;color:#15803d}
+.tool-nav{display:none;align-items:center;gap:12px;margin-bottom:14px}
+.tool-nav.show{display:flex}
+.tool-nav button{padding:8px 14px;font-size:13px}
+.tool-nav .cur{font-family:Georgia,"Times New Roman",serif;font-size:17px}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
 .pick{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:18px 20px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
 .pick:hover{border-color:var(--bd2)}
@@ -100,8 +108,9 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </header>
 
 <div class="picker" id="picker">
-  <div class="pick active" id="pick-surat" role="button" tabindex="0">
+  <div class="pick" id="pick-surat" role="button" tabindex="0">
     <span class="no">ALAT 01</span><span class="on">DIPAKAI</span>
+    <span class="tico t1">SU</span>
     <h2>Surat Ukur PDF &rarr; DXF</h2>
     <p>Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD.</p>
     <p class="meta">Input: Excel/CSV bidang + PDF scan Surat Ukur<br>Output: ZIP &mdash; DXF + PDF + script .scr</p>
@@ -109,6 +118,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   </div>
   <div class="pick" id="pick-eg" role="button" tabindex="0">
     <span class="no">ALAT 02</span><span class="on">DIPAKAI</span>
+    <span class="tico t2">EG</span>
     <h2>Titik EGStar &rarr; DXF</h2>
     <p>CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label, proyeksi TM-3.</p>
     <p class="meta">Input: CSV/DXF EGStar &mdash; Point name, Lat, Lon, Height<br>Output: DXF layer TITIK/LABEL + CSV X/Y</p>
@@ -116,7 +126,12 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   </div>
 </div>
 
-<div id="tool-surat">
+<div class="tool-nav" id="tool-nav">
+  <button id="back-home" class="sec">&larr; Semua alat</button>
+  <span class="cur" id="tool-cur"></span>
+</div>
+
+<div id="tool-surat" style="display:none">
 
 <div class="card">
   <h2>Upload file</h2>
@@ -1726,19 +1741,32 @@ egEl('eg-btnCsv').addEventListener('click',()=>{
 });
 
 
-/* ---------- Pemilih alat: Surat Ukur vs Titik EGStar ---------- */
+/* ---------- Pemilih alat: beranda grid -> masuk ke alat -> kembali ---------- */
+function showHome(){
+  document.getElementById('picker').style.display = '';
+  document.getElementById('tool-nav').classList.remove('show');
+  document.getElementById('tool-surat').style.display = 'none';
+  document.getElementById('tool-eg').style.display = 'none';
+  document.getElementById('pick-surat').classList.remove('active');
+  document.getElementById('pick-eg').classList.remove('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
 function setTool(name){
   const surat = name === 'surat';
+  document.getElementById('picker').style.display = 'none';
+  document.getElementById('tool-nav').classList.add('show');
+  document.getElementById('tool-cur').textContent = surat ? 'Surat Ukur PDF \u2192 DXF' : 'Titik EGStar \u2192 DXF';
   document.getElementById('tool-surat').style.display = surat ? '' : 'none';
   document.getElementById('tool-eg').style.display = surat ? 'none' : '';
   document.getElementById('pick-surat').classList.toggle('active', surat);
   document.getElementById('pick-eg').classList.toggle('active', !surat);
-  document.getElementById('picker').scrollIntoView({behavior:'smooth', block:'start'});
+  window.scrollTo({top:0, behavior:'smooth'});
 }
 document.getElementById('pick-surat').addEventListener('click', ()=>setTool('surat'));
 document.getElementById('pick-eg').addEventListener('click', ()=>setTool('eg'));
 document.getElementById('pick-surat').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('surat'); }});
 document.getElementById('pick-eg').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('eg'); }});
+document.getElementById('back-home').addEventListener('click', showHome);
 
 </script>
 </body>
