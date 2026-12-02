@@ -82,6 +82,21 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 .tool-nav.show{display:flex}
 .tool-nav button{padding:8px 14px;font-size:13px}
 .tool-nav .cur{font-family:Georgia,"Times New Roman",serif;font-size:17px}
+.steps-nav{display:flex;gap:0;flex-wrap:wrap;border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-bottom:12px;background:var(--card)}
+.steps-nav .sn{flex:1;min-width:110px;padding:10px 12px;font-size:12.5px;border-right:1px solid var(--bd);color:var(--mut)}
+.steps-nav .sn:last-child{border-right:0}
+.steps-nav .sn b{display:block;font-family:Georgia,serif;font-size:14px;color:var(--fg)}
+.steps-nav .sn.done{background:var(--ac-soft)}
+.steps-nav .sn.now{background:var(--ac);color:#fff}
+.steps-nav .sn.now b{color:#fff}
+.status-sesi{font:12.5px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mut);border-top:1px dashed var(--bd);padding-top:10px;margin-top:4px}
+.status-sesi b{color:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut2);margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.cal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.cal-grid label{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 11px}
+@media (max-width:640px){.cal-grid{grid-template-columns:1fr}}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
 .pick{background:var(--card);border:1.5px solid var(--bd);border-radius:12px;padding:22px 22px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
 .pick:hover{border-color:var(--bd2)}
@@ -130,6 +145,15 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </div>
 
 <div id="tool-surat" style="display:none">
+
+<div class="steps-nav" id="su-steps">
+  <div class="sn now" data-step="1"><b>1. Upload</b>Excel + PDF scan</div>
+  <div class="sn" data-step="2"><b>2. Cocokkan</b>OCR / urutan</div>
+  <div class="sn" data-step="3"><b>3. Digitasi</b>Poligon final</div>
+  <div class="sn" data-step="4"><b>4. Kalibrasi</b>Skala &amp; CRS</div>
+  <div class="sn" data-step="5"><b>5. Unduh</b>DXF + PDF + .scr</div>
+</div>
+<p class="status-sesi" id="su-status">Status sesi &mdash; Excel: <b id="su-st-excel">&mdash;</b> &middot; PDF: <b id="su-st-pdf">&mdash;</b> &middot; Bidang: <b id="su-st-bidang">&mdash;</b> &middot; Kalibrasi: <b id="su-st-cal">&mdash;</b></p>
 
 <div class="card">
   <h2>Upload file</h2>
@@ -195,9 +219,46 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 
 <div class="card">
   <h2>Pratinjau hasil digitasi</h2>
-  <p class="hint">Pratinjau gambar susunan bidang sebelum diunduh sebagai DXF.</p>
+  <p class="hint">Pratinjau gambar susunan bidang sebelum diunduh sebagai DXF. Hijau = polygon final, biru = garis batas terdeteksi.</p>
+  <p class="legend"><span><i style="background:#1d4ed8"></i>Garis batas terdeteksi</span><span><i style="background:#f59e0b"></i>Kontur kandidat</span><span><i style="background:#059669"></i>Polygon final</span><span><i style="background:#7c3aed"></i>ROI</span></p>
   <div class="wrap"><canvas id="cv" width="1060" height="600"></canvas></div>
   <small>Layer DXF: batas bidang (polyline tertutup), NIB, LUAS, SKETSA, LABEL, FRAME, UTARA. Satuan meter.</small>
+</div>
+
+<div class="card" id="su-cal">
+  <h2>Kalibrasi &amp; CRS</h2>
+  <p class="hint">Samakan skala gambar dengan luas resmi di dokumen, lalu pilih zona koordinat untuk ekspor. Kalibrasi di sini bersifat sementara sampai titik acuan diisi.</p>
+  <div class="cal-grid">
+    <label>Zona koordinat<select id="su-crs"><option value="48.1" selected>TM-3 zona 48.1 (DGN95) &mdash; Palembang, CM 103.5</option><option value="49.1">TM-3 zona 49.1 (DGN95) &mdash; EPSG:23835, CM 106.5</option></select><small>Umum dipakai BPN. Zona 49.1 sesuai referensi Land Digitizer (Kuningan).</small></label>
+    <label>Luas resmi di dokumen (m&sup2;)<input type="number" id="su-luas-resmi" min="0" step="any" placeholder="mis. 500"><small>Diisi dari Excel bila ada; dipakai untuk menghitung skala.</small></label>
+  </div>
+  <p style="margin:12px 0 4px">Skala hasil hitung: <b id="su-mpp">0.4233 m/px</b> <span style="color:var(--mut)">(skala 1:2500, DPI 150)</span></p>
+  <p style="margin:4px 0 12px;font-size:13px;color:var(--mut)">Lokasi: <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="su-loc" value="perkiraan" checked style="width:auto"> Perkiraan sekitar Palembang (sementara)</label> &nbsp; <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px"><input type="radio" name="su-loc" value="acuan" style="width:auto"> Isi koordinat titik acuan</label></p>
+  <div class="row" id="su-loc-acuan" style="display:none">
+    <label>Titik acuan X (m)<input type="number" id="su-ref-x" step="any"></label>
+    <label>Titik acuan Y (m)<input type="number" id="su-ref-y" step="any"></label>
+  </div>
+  <div class="btn-row" style="margin-top:12px"><button id="su-apply-cal">Terapkan kalibrasi</button></div>
+  <div class="eg-wrap"><table class="eg-tbl" id="su-cal-tbl"><tr><th>ID</th><th>Luas (m&sup2;)</th></tr></table></div>
+  <p class="eg-note" style="margin-top:8px">Menerapkan kalibrasi mengaktifkan &ldquo;Sesuaikan ke luas Excel&rdquo; supaya digitasi berikutnya dipaskan ke luas resmi. Posisi perkiraan hanya untuk pratinjau berskala meter, bukan lokasi bidang yang sebenarnya.</p>
+</div>
+
+<div class="card" id="su-export">
+  <h2>Keterangan bidang &amp; ekspor</h2>
+  <p class="hint">Diisi otomatis dari Excel (baris pertama). Yang diisi akan ditulis sebagai teks di DXF; yang kosong dilewati. DXF tidak menyimpan CRS &mdash; catat zonanya (lihat Kalibrasi di atas).</p>
+  <div class="cal-grid">
+    <label>Nama pemilik<input type="text" id="su-k-nama" style="width:100%"></label>
+    <label>No. Hak<input type="text" id="su-k-hak" style="width:100%"></label>
+    <label>NIB<input type="text" id="su-k-nib" style="width:100%"></label>
+    <label>Desa / Kelurahan<input type="text" id="su-k-desa" style="width:100%"></label>
+    <label>Kecamatan<input type="text" id="su-k-kec" style="width:100%"></label>
+    <label>Keterangan<input type="text" id="su-k-ket" style="width:100%"></label>
+  </div>
+  <div class="btn-row" style="margin-top:14px">
+    <button id="su-exp-zip">Unduh ZIP: DXF + PDF</button>
+    <button id="su-exp-dxf" class="sec">Unduh DXF saja</button>
+  </div>
+  <p class="eg-note" style="margin-top:8px">GeoJSON / Shapefile / GeoPackage belum tersedia di versi browser ini &mdash; DXF + PDF + .scr adalah format ekspor yang didukung.</p>
 </div>
 
 </div><!-- /tool-surat -->
@@ -1827,6 +1888,85 @@ document.getElementById('pick-eg').addEventListener('click', ()=>setTool('eg'));
 document.getElementById('pick-surat').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('surat'); }});
 document.getElementById('pick-eg').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('eg'); }});
 document.getElementById('back-home').addEventListener('click', showHome);
+
+
+/* ---------- Adaptasi referensi Land Digitizer: langkah + status + kalibrasi + keterangan ---------- */
+/* Semua di luar IIFE Surat Ukur, jadi pakai document.getElementById langsung, bukan $. */
+const suEl=id=>document.getElementById(id);
+function suSetStep(n){
+  document.querySelectorAll('#su-steps .sn').forEach(el=>{
+    const s=+el.dataset.step;
+    el.classList.toggle('now', s===n);
+    el.classList.toggle('done', s<n);
+  });
+}
+function suCountBidang(){
+  const v=(suEl('csv')?.value||'').trim().split(/\r?\n/).filter(l=>l.trim());
+  return v.length>1 ? v.length-1 : 0;
+}
+function suRefreshStatus(){
+  const df=suEl('datafile')?.files?.[0], pf=suEl('pdf')?.files?.[0];
+  if(df) suEl('su-st-excel').textContent=df.name;
+  if(pf) suEl('su-st-pdf').textContent=pf.name;
+  const n=suCountBidang();
+  if(n>0) suEl('su-st-bidang').textContent=n+' bidang';
+}
+function suFillKet(){
+  const lines=(suEl('csv')?.value||'').split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2) return;
+  const head=lines[0].split(',').map(s=>s.trim().toLowerCase());
+  const row=lines[1].split(',');
+  const at=name=>{ const i=head.indexOf(name); return i>=0 ? (row[i]||'').trim() : ''; };
+  if(!suEl('su-k-nama').value) suEl('su-k-nama').value=at('pemohon');
+  if(!suEl('su-k-hak').value) suEl('su-k-hak').value=at('no_hak');
+  if(!suEl('su-k-nib').value) suEl('su-k-nib').value=at('nib');
+}
+function suSyncKet(){
+  const ta=suEl('csv'); if(!ta) return;
+  const lines=ta.value.split(/\r?\n/);
+  if(lines.length<2) return;
+  const head=lines[0].split(',').map(s=>s.trim().toLowerCase());
+  const row=lines[1].split(',');
+  const set=(name,val)=>{ const i=head.indexOf(name); if(i>=0) row[i]=val; };
+  set('pemohon', suEl('su-k-nama').value);
+  set('no_hak', suEl('su-k-hak').value);
+  set('nib', suEl('su-k-nib').value);
+  lines[1]=row.join(',');
+  ta.value=lines.join('\n');
+}
+function suUpdateMpp(){
+  const sc=parseFloat(suEl('scale')?.value)||2500;
+  const mpp=25.4/150*sc/1000;
+  suEl('su-mpp').textContent=mpp.toFixed(4)+' m/px';
+}
+suEl('datafile')?.addEventListener('change',()=>{ suSetStep(1); suRefreshStatus(); setTimeout(()=>{ suRefreshStatus(); suFillKet(); }, 900); });
+suEl('pdf')?.addEventListener('change',()=>{ suRefreshStatus(); });
+suEl('go')?.addEventListener('click',()=>suSetStep(3));
+suEl('loadsu')?.addEventListener('click',()=>suSetStep(2));
+suEl('seq')?.addEventListener('click',()=>suSetStep(2));
+suEl('run')?.addEventListener('click',()=>suSetStep(3));
+suEl('dlulzip')?.addEventListener('click',()=>suSetStep(5));
+suEl('scale')?.addEventListener('change',suUpdateMpp);
+suEl('pick-surat')?.addEventListener('click',()=>setTimeout(()=>{ suFillKet(); suUpdateMpp(); }, 300));
+document.querySelectorAll('input[name="su-loc"]').forEach(r=>r.addEventListener('change',()=>{
+  suEl('su-loc-acuan').style.display = document.querySelector('input[name="su-loc"]:checked')?.value==='acuan' ? '' : 'none';
+}));
+suEl('su-apply-cal')?.addEventListener('click',()=>{
+  const luas=parseFloat(suEl('su-luas-resmi')?.value)||0;
+  const zona=suEl('su-crs')?.value==='49.1' ? 'TM-3 49.1 (EPSG:23835)' : 'TM-3 48.1';
+  const acuan=document.querySelector('input[name="su-loc"]:checked')?.value==='acuan';
+  const fit=suEl('fit'); if(fit && luas>0) fit.checked=true;
+  const lines=(suEl('csv')?.value||'').split(/\r?\n/).filter(l=>l.trim());
+  let id='K1';
+  if(lines.length>=2){ const h=lines[0].split(',').map(s=>s.trim().toLowerCase()); const i=h.indexOf('nib'); const r=lines[1].split(','); if(i>=0 && r[i]) id=r[i].trim(); }
+  suEl('su-cal-tbl').innerHTML='<tr><th>ID</th><th>Luas (m&sup2;)</th></tr><tr><td>'+id+'</td><td>'+(luas>0?luas:'&mdash;')+'</td></tr>';
+  suEl('su-st-cal').textContent=zona+(acuan?' (titik acuan)':' (sementara)');
+  suSetStep(4);
+  const lg=suEl('log'); if(lg) lg.textContent+='\nKalibrasi diterapkan: '+zona+(luas>0?', luas resmi '+luas+' m2, "Sesuaikan ke luas Excel" diaktifkan untuk Proses berikutnya.':'.');
+});
+['su-k-nama','su-k-hak','su-k-nib'].forEach(id=>suEl(id)?.addEventListener('change',suSyncKet));
+suEl('su-exp-zip')?.addEventListener('click',()=>suEl('dlulzip')?.click());
+suEl('su-exp-dxf')?.addEventListener('click',()=>suEl('dl')?.click());
 
 </script>
 </body>
