@@ -157,6 +157,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 .pick .meta{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--mut);margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}
 .pick .go{margin-top:12px;font-size:13px;font-weight:700;color:var(--ac)}
 @media (max-width:640px){.hero{padding:22px 18px}.hero h1{font-size:23px}.steps{grid-template-columns:1fr}.picker{grid-template-columns:1fr}main{padding:16px 12px 20px}.card{padding:16px}input[type=number],input[type=text]{width:100%}}
+@media (min-width:821px){.app-sidebar{position:fixed;left:0;top:0;height:100vh;margin:0;border-radius:0;z-index:40}main{padding-left:96px}}
 </style>
 </head>
 <body>
@@ -383,9 +384,9 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 </div>
 </div><!-- /tool-eg -->
 
-<footer id="site-footer" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:auto;color:var(--mut);font-size:12.5px">
+<footer id="site-footer" style="border-top:1px solid var(--bd);padding-top:12px;margin-top:auto;color:var(--mut);font-size:12.5px;display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap">
   <b style="color:var(--fg)">Dibuat untuk pekerjaan pemetaan di ATR/BPN &mdash; Palembang, 2026.</b>
-  <div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:10px;color:var(--fg);text-align:right">&copy; 2026 DigiTanah &mdash; Dibuat oleh Syafaat Muhammad Bahril Huda</div>
+  <span style="color:var(--fg);text-align:right;margin-left:auto">&copy; 2026 DigiTanah &mdash; Dibuat oleh Syafaat Muhammad Bahril Huda</span>
 </footer>
 </main>
 
