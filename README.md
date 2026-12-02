@@ -25,9 +25,22 @@ Semua diproses di browser — file tidak diunggah ke server.
 - Opsi: sertakan gambar sketsa, bidang tertutup + luas, rapikan garis, buang tulisan/angka
 - Satuan meter
 
+## Struktur
+
+```
+index.html            — markup halaman (beranda, alat Surat Ukur, alat EGStar)
+css/style.css         — semua gaya tampilan
+js/app.js             — logika aplikasi (Surat Ukur, EGStar, navigasi)
+vendor/pdf.min.js     — PDF.js (baca PDF)
+vendor/pdf.worker.min.js — worker PDF.js
+vendor/jszip.min.js   — JSZip (buat file ZIP hasil)
+```
+
+SheetJS (`xlsx`) dan Tesseract.js dimuat dari CDN saat dibutuhkan (baca Excel dan OCR).
+
 ## Teknologi
 
-- HTML / CSS / JavaScript (single file)
+- HTML / CSS / JavaScript
 - PDF.js untuk membaca PDF
 - SheetJS (`xlsx`) untuk membaca Excel
 - Tesseract.js untuk OCR (opsional)
