@@ -121,6 +121,15 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 @media (max-width:640px){.cal-grid{grid-template-columns:1fr}}
 .pick:hover{box-shadow:0 2px 4px rgba(17,24,39,.08),0 8px 20px rgba(17,24,39,.08)}
 @media (max-width:640px){.picker{grid-template-columns:1fr}}
+.home-shell .app-main .hero{padding:20px 22px 18px}
+.home-shell .app-main .hero h1{font-size:26px}
+.home-shell .app-main .picker{max-width:720px;margin:0 auto 18px;gap:12px}
+.home-shell .app-main .pick{padding:16px 18px}
+.home-shell .app-main .pick h2{font-size:17px;margin:6px 0 3px}
+.home-shell .app-main .pick p{font-size:13.5px}
+.home-shell .app-main .pick .meta{font-size:11.5px;margin-top:10px;padding-top:8px}
+.home-shell .app-main .pick .go{margin-top:10px}
+.home-shell .app-main .pick .tico{width:44px;height:44px;font-size:15px;margin:10px 0 2px}
 .picker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
 .pick{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px 22px;cursor:pointer;box-shadow:var(--shadow);text-align:left}
 .pick:hover{border-color:var(--bd2)}
@@ -137,6 +146,23 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 </head>
 <body>
 <main>
+<div class="app-shell home-shell" id="home-shell">
+  <aside class="app-sidebar" id="home-sidebar">
+    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>ALAT DIGITASI</b><span>Digitasi bidang tanah</span></div></div>
+    <nav class="side-nav">
+      <button type="button" class="side-item active" id="home-beranda">Beranda</button>
+      <button type="button" class="side-item" id="home-surat">Surat Ukur PDF &rarr; DXF</button>
+      <button type="button" class="side-item" id="home-eg">Titik EGStar &rarr; DXF</button>
+    </nav>
+    <div class="side-status">Tentang alat ini
+      <ul>
+        <li>2 alat kerja</li>
+        <li>Proses di browser</li>
+        <li>Tanpa server</li>
+      </ul>
+    </div>
+  </aside>
+  <div class="app-main">
 <header class="hero" id="site-hero">
   <span class="badge">Formulir kerja &mdash; ATR/BPN &middot; Pemetaan Bidang Tanah &middot; Palembang, 2026</span>
   <h1>Alat Digitasi Bidang Tanah</h1>
@@ -160,6 +186,8 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
     <p>CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label, proyeksi TM-3.</p>
     <p class="meta">Input: CSV/DXF EGStar &mdash; Point name, Lat, Lon, Height<br>Output: DXF layer TITIK/LABEL + CSV X/Y</p>
     <p class="go">Pilih alat ini &rarr;</p>
+  </div>
+</div>
   </div>
 </div>
 
@@ -1908,6 +1936,7 @@ egEl('eg-btnCsv').addEventListener('click',()=>{
 
 /* ---------- Pemilih alat: beranda grid -> masuk ke alat -> kembali ---------- */
 function showHome(){
+  document.getElementById('home-shell').style.display = '';
   document.getElementById('site-hero').style.display = '';
   document.getElementById('picker').style.display = '';
   document.getElementById('site-footer').style.display = '';
@@ -1921,6 +1950,7 @@ function showHome(){
 function setTool(name){
   const surat = name === 'surat';
   // Halaman alat: hanya alat yang dipilih + tombol kembali. Hero, grid, dan footer disembunyikan.
+  document.getElementById('home-shell').style.display = 'none';
   document.getElementById('site-hero').style.display = 'none';
   document.getElementById('picker').style.display = 'none';
   document.getElementById('site-footer').style.display = 'none';
@@ -2018,6 +2048,9 @@ suEl('su-apply-cal')?.addEventListener('click',()=>{
   const lg=suEl('log'); if(lg) lg.textContent+='\nKalibrasi diterapkan: '+zona+(luas>0?', luas resmi '+luas+' m2, "Sesuaikan ke luas Excel" diaktifkan untuk Proses berikutnya.':'.');
 });
 ['su-k-nama','su-k-hak','su-k-nib'].forEach(id=>suEl(id)?.addEventListener('change',suSyncKet));
+suEl('home-surat')?.addEventListener('click',()=>setTool('surat'));
+suEl('home-eg')?.addEventListener('click',()=>setTool('eg'));
+suEl('home-beranda')?.addEventListener('click',()=>{ showHome(); window.scrollTo({top:0, behavior:'smooth'}); });
 suEl('su-exp-zip')?.addEventListener('click',()=>suEl('dlulzip')?.click());
 suEl('su-exp-dxf')?.addEventListener('click',()=>suEl('dl')?.click());
 document.querySelectorAll('.side-item').forEach((el,i)=>{
