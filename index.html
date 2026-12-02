@@ -48,6 +48,13 @@ button:hover:not(:disabled){background:#1e40af;transform:translateY(-1px)}
 button.sec{background:transparent;color:var(--ac);box-shadow:none;border-color:var(--bd2)}
 button.sec:hover:not(:disabled){background:var(--ac-soft)}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.subhead{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:14px 0 8px}
+.subhead:first-child{margin-top:2px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn-row button{padding:9px 13px;font-size:13px;box-shadow:none}
+.btn-row button.mini{padding:7px 11px;font-size:12.5px;font-weight:600}
+.manual{border-top:1px solid var(--bd);margin-top:12px;padding-top:4px}
+.manual summary{font-size:13px}
 button#go{padding:13px 20px;font-size:15px}
 details{border:0}
 details summary{cursor:pointer;font-weight:700;color:var(--ac);padding:6px 0;list-style-position:inside}
@@ -112,19 +119,28 @@ small{color:var(--mut)}
 
 <div class="card">
   <h2>Proses &amp; hasil</h2>
-  <p class="hint">Log proses muncul di bawah. Kalau mau langkah manual, buka tombol manual di bawah ini.</p>
-  <details><summary>Tombol manual / format lain</summary><div class="row" style="margin:8px 0">
-    <button id="loadsu" class="sec" disabled>1. Cocokkan halaman ke Excel (OCR)</button>
-    <button id="seq" class="sec" disabled>1b. Cocokkan menurut urutan (tanpa OCR)</button>
-    <button id="run" disabled>2. Proses (digitasi)</button>
-    <button id="dlulzip" disabled>Unduh ZIP: DXF + PDF (paling aman)</button>
-    <button id="dlul" class="sec" disabled>Unduh DXF + PDF underlay (DXF saja)</button>
-    <button id="dlimg" class="sec" disabled>Unduh DXF + gambar susunan (2 file)</button>
-    <button id="dl" class="sec" disabled>Unduh DXF (grid, tanpa gambar)</button>
-    <button id="dlzip" class="sec" disabled>Unduh ZIP (1 DXF per bidang)</button>
-    <button id="dltet" class="sec" disabled>Unduh tetangga (CSV)</button>
-  </div></details>
+  <p class="hint">Tombol utama di atas sudah cukup untuk kebanyakan kasus. Log proses muncul di bawah.</p>
   <div id="log" style="margin-top:10px">Muat Excel/CSV dulu, lalu PDF.</div>
+  <details class="manual"><summary>Butuh langkah manual? Jarang dipakai, hanya kalau tombol utama gagal.</summary>
+    <p class="subhead">Langkah manual</p>
+    <div class="btn-row">
+      <button id="loadsu" class="sec" disabled>1. Cocokkan halaman (OCR)</button>
+      <button id="seq" class="sec" disabled>1b. Cocokkan menurut urutan</button>
+      <button id="run" disabled>2. Proses (digitasi)</button>
+    </div>
+    <p class="subhead">Unduhan utama</p>
+    <div class="btn-row">
+      <button id="dlulzip" disabled>Unduh ZIP: DXF + PDF</button>
+    </div>
+    <p class="subhead">Unduhan lain</p>
+    <div class="btn-row">
+      <button id="dlul" class="sec mini" disabled>DXF + PDF underlay</button>
+      <button id="dlimg" class="sec mini" disabled>DXF + gambar susunan</button>
+      <button id="dl" class="sec mini" disabled>DXF grid saja</button>
+      <button id="dlzip" class="sec mini" disabled>ZIP 1 DXF per bidang</button>
+      <button id="dltet" class="sec mini" disabled>Tetangga (CSV)</button>
+    </div>
+  </details>
 </div>
 
 <div class="card">
