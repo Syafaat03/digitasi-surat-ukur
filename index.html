@@ -15,7 +15,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:1120px;margin:0 auto;padding:28px 20px 48px}
+main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .hero{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:12px;padding:24px 28px 22px;margin-bottom:18px;box-shadow:var(--shadow);text-align:left}
 .hero .badge{display:inline-block;background:var(--ac-soft);color:var(--ac);border:0;font:700 11px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin-bottom:12px}
 .hero h1{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800;font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
@@ -82,6 +82,28 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 .tool-nav.show{display:flex}
 .tool-nav button{padding:8px 14px;font-size:13px}
 .tool-nav .cur{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:700;font-size:17px}
+.app-shell{display:flex;align-items:flex-start}
+.app-sidebar{position:sticky;top:16px;width:260px;flex:0 0 260px;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:20px 14px;margin-right:18px;box-shadow:var(--shadow)}
+.side-brand{display:flex;gap:12px;align-items:center;padding:0 8px 16px;border-bottom:1px solid var(--bd)}
+.side-logo{width:44px;height:44px;border-radius:10px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 44px}
+.side-brand b{display:block;font-size:15px;letter-spacing:.02em}
+.side-brand span{font-size:12.5px;color:var(--mut)}
+.side-nav{display:flex;flex-direction:column;gap:4px;padding:16px 0}
+.side-item{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;color:var(--fg);font-weight:500;font-size:14px;padding:10px 12px;border-radius:8px;cursor:pointer;box-shadow:none;width:100%}
+.side-item::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #9ca3af;flex:0 0 16px}
+.side-item:hover{background:#f9fafb}
+button.side-item:hover:not(:disabled){background:#f9fafb}
+button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
+.side-item.active{background:var(--ac-soft);color:var(--ac);font-weight:700}
+.side-item.active::before{border-color:var(--ac);background:var(--ac);box-shadow:inset 0 0 0 3px #fff}
+.side-status{border-top:1px solid var(--bd);padding:14px 8px 0;font-size:13px;color:var(--mut)}
+.side-status ul{margin:8px 0 0 18px;padding:0;color:var(--mut2);line-height:1.8}
+.app-main{flex:1;min-width:0}
+.app-main .steps-nav,.app-main .status-sesi{display:none}
+.app-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut2);margin:2px 0 16px}
+.app-legend span{display:inline-flex;align-items:center;gap:6px}
+.app-legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+@media (max-width:820px){.app-shell{flex-direction:column}.app-sidebar{position:static;width:100%;flex:none;margin:0 0 16px}.side-nav{flex-direction:row;flex-wrap:wrap}.side-item{flex:1 1 45%}}
 .steps-nav{display:flex;gap:0;flex-wrap:wrap;border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:12px;background:var(--card);box-shadow:var(--shadow)}
 .steps-nav .sn{flex:1;min-width:110px;padding:10px 12px;font-size:12.5px;border-right:1px solid var(--bd);color:var(--mut)}
 .steps-nav .sn:last-child{border-right:0}
@@ -145,6 +167,28 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </div>
 
 <div id="tool-surat" style="display:none">
+<div class="app-shell">
+  <aside class="app-sidebar">
+    <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>ALAT DIGITASI</b><span>Digitasi bidang tanah</span></div></div>
+    <nav class="side-nav">
+      <button type="button" class="side-item active" data-target="su-sec-upload">Digitasi Otomatis</button>
+      <button type="button" class="side-item" data-target="su-sec-preview">Pilih Polygon</button>
+      <button type="button" class="side-item" data-target="su-sec-preview">Polygon Editor</button>
+      <button type="button" class="side-item" data-target="su-cal">Kalibrasi &amp; CRS</button>
+      <button type="button" class="side-item" data-target="su-export">Export Data</button>
+    </nav>
+    <div class="side-status">Status sesi
+      <ul>
+        <li>Gambar: <b id="su-st2-excel">&mdash;</b></li>
+        <li>PDF: <b id="su-st2-pdf">&mdash;</b></li>
+        <li>Bidang: <b id="su-st2-bidang">&mdash;</b></li>
+        <li>Kalibrasi: <b id="su-st2-cal">&mdash;</b></li>
+      </ul>
+    </div>
+  </aside>
+  <div class="app-main">
+    <p class="app-legend"><span><i style="background:#1d4ed8"></i>Garis batas terdeteksi</span><span><i style="background:#f59e0b"></i>Kontur kandidat</span><span><i style="background:#059669"></i>Polygon final</span><span><i style="background:#7c3aed"></i>ROI</span></p>
+
 
 <div class="steps-nav" id="su-steps">
   <div class="sn now" data-step="1"><b>1. Upload</b>Excel + PDF scan</div>
@@ -155,7 +199,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </div>
 <p class="status-sesi" id="su-status">Status sesi &mdash; Excel: <b id="su-st-excel">&mdash;</b> &middot; PDF: <b id="su-st-pdf">&mdash;</b> &middot; Bidang: <b id="su-st-bidang">&mdash;</b> &middot; Kalibrasi: <b id="su-st-cal">&mdash;</b></p>
 
-<div class="card">
+<div class="card" id="su-sec-upload">
   <h2>Upload file</h2>
   <p class="hint">Pilih Excel/CSV data bidang dan PDF scan Surat Ukur. Nama file Excel dipakai sebagai nama file hasil.</p>
   <div class="row">
@@ -191,7 +235,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 </textarea>
 </details>
 
-<div class="card">
+<div class="card" id="su-sec-proses">
   <h2>Proses &amp; hasil</h2>
   <p class="hint">Tombol utama di atas sudah cukup untuk kebanyakan kasus. Log proses muncul di bawah.</p>
   <div id="log" style="margin-top:10px">Muat Excel/CSV dulu, lalu PDF.</div>
@@ -217,7 +261,7 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   </details>
 </div>
 
-<div class="card">
+<div class="card" id="su-sec-preview">
   <h2>Pratinjau hasil digitasi</h2>
   <p class="hint">Pratinjau gambar susunan bidang sebelum diunduh sebagai DXF. Hijau = polygon final, biru = garis batas terdeteksi.</p>
   <p class="legend"><span><i style="background:#1d4ed8"></i>Garis batas terdeteksi</span><span><i style="background:#f59e0b"></i>Kontur kandidat</span><span><i style="background:#059669"></i>Polygon final</span><span><i style="background:#7c3aed"></i>ROI</span></p>
@@ -261,6 +305,9 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
   <p class="eg-note" style="margin-top:8px">GeoJSON / Shapefile / GeoPackage belum tersedia di versi browser ini &mdash; DXF + PDF + .scr adalah format ekspor yang didukung.</p>
 </div>
 
+
+  </div>
+</div>
 </div><!-- /tool-surat -->
 
 <div id="tool-eg" style="display:none">
@@ -1899,6 +1946,9 @@ function suSetStep(n){
     el.classList.toggle('now', s===n);
     el.classList.toggle('done', s<n);
   });
+  document.querySelectorAll('.side-item').forEach((el,i)=>{
+    el.classList.toggle('active', i===n-1);
+  });
 }
 function suCountBidang(){
   const v=(suEl('csv')?.value||'').trim().split(/\r?\n/).filter(l=>l.trim());
@@ -1906,10 +1956,10 @@ function suCountBidang(){
 }
 function suRefreshStatus(){
   const df=suEl('datafile')?.files?.[0], pf=suEl('pdf')?.files?.[0];
-  if(df) suEl('su-st-excel').textContent=df.name;
-  if(pf) suEl('su-st-pdf').textContent=pf.name;
+  if(df){ suEl('su-st-excel').textContent=df.name; suEl('su-st2-excel').textContent=df.name; }
+  if(pf){ suEl('su-st-pdf').textContent=pf.name; suEl('su-st2-pdf').textContent=pf.name; }
   const n=suCountBidang();
-  if(n>0) suEl('su-st-bidang').textContent=n+' bidang';
+  if(n>0){ suEl('su-st-bidang').textContent=n+' bidang'; suEl('su-st2-bidang').textContent=n+' bidang'; }
 }
 function suFillKet(){
   const lines=(suEl('csv')?.value||'').split(/\r?\n/).filter(l=>l.trim());
@@ -1961,12 +2011,22 @@ suEl('su-apply-cal')?.addEventListener('click',()=>{
   if(lines.length>=2){ const h=lines[0].split(',').map(s=>s.trim().toLowerCase()); const i=h.indexOf('nib'); const r=lines[1].split(','); if(i>=0 && r[i]) id=r[i].trim(); }
   suEl('su-cal-tbl').innerHTML='<tr><th>ID</th><th>Luas (m&sup2;)</th></tr><tr><td>'+id+'</td><td>'+(luas>0?luas:'&mdash;')+'</td></tr>';
   suEl('su-st-cal').textContent=zona+(acuan?' (titik acuan)':' (sementara)');
+  suEl('su-st2-cal').textContent=zona+(acuan?' (titik acuan)':' (sementara)');
   suSetStep(4);
   const lg=suEl('log'); if(lg) lg.textContent+='\nKalibrasi diterapkan: '+zona+(luas>0?', luas resmi '+luas+' m2, "Sesuaikan ke luas Excel" diaktifkan untuk Proses berikutnya.':'.');
 });
 ['su-k-nama','su-k-hak','su-k-nib'].forEach(id=>suEl(id)?.addEventListener('change',suSyncKet));
 suEl('su-exp-zip')?.addEventListener('click',()=>suEl('dlulzip')?.click());
 suEl('su-exp-dxf')?.addEventListener('click',()=>suEl('dl')?.click());
+document.querySelectorAll('.side-item').forEach((el,i)=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.side-item').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    const target=suEl(el.dataset.target);
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    suSetStep(i+1);
+  });
+});
 
 </script>
 </body>
