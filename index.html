@@ -206,7 +206,6 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 
 <div class="tool-nav" id="tool-nav">
   <button id="nav-home" class="sec" title="Kembali ke Beranda">&#8962;</button>
-  <button id="back-home" class="sec">&larr; Semua alat</button>
   <span class="cur" id="tool-cur"></span>
 </div>
 
@@ -1975,7 +1974,6 @@ document.getElementById('pick-surat').addEventListener('click', ()=>setTool('sur
 document.getElementById('pick-eg').addEventListener('click', ()=>setTool('eg'));
 document.getElementById('pick-surat').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('surat'); }});
 document.getElementById('pick-eg').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setTool('eg'); }});
-document.getElementById('back-home').addEventListener('click', showHome);
 document.getElementById('nav-home').addEventListener('click', showHome);
 
 
