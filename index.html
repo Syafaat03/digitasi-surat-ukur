@@ -129,6 +129,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 @media (max-width:640px){.cal-grid{grid-template-columns:1fr}}
 .pick:hover{box-shadow:0 2px 4px rgba(17,24,39,.08),0 8px 20px rgba(17,24,39,.08)}
 @media (max-width:640px){.picker{grid-template-columns:1fr}}
+#tool-surat #su-cal{display:none}
 .home-empty{text-align:center;padding:90px 20px;color:var(--mut)}
 .home-empty b{display:block;font-size:17px;color:var(--fg);margin-bottom:6px}
 #home-shell .app-main .hero,#home-shell .app-main .picker{display:none}
@@ -214,17 +215,13 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
     <div class="side-brand"><span class="side-logo">&#11039;</span><div><b>ALAT DIGITASI</b><span>Digitasi bidang tanah</span></div></div>
     <nav class="side-nav">
       <button type="button" class="side-item active" data-target="su-sec-upload"><span class="sico">01</span><span class="slabel">Digitasi Otomatis</span></button>
-      <button type="button" class="side-item" data-target="su-sec-preview"><span class="sico">02</span><span class="slabel">Pilih Polygon</span></button>
-      <button type="button" class="side-item" data-target="su-sec-preview"><span class="sico">03</span><span class="slabel">Polygon Editor</span></button>
-      <button type="button" class="side-item" data-target="su-cal"><span class="sico">04</span><span class="slabel">Kalibrasi &amp; CRS</span></button>
-      <button type="button" class="side-item" data-target="su-export"><span class="sico">05</span><span class="slabel">Export Data</span></button>
+      <button type="button" class="side-item" data-target="su-export"><span class="sico">02</span><span class="slabel">Export Data</span></button>
     </nav>
     <div class="side-status">Status sesi
       <ul>
         <li>Gambar: <b id="su-st2-excel">&mdash;</b></li>
         <li>PDF: <b id="su-st2-pdf">&mdash;</b></li>
         <li>Bidang: <b id="su-st2-bidang">&mdash;</b></li>
-        <li>Kalibrasi: <b id="su-st2-cal">&mdash;</b></li>
       </ul>
     </div>
   </aside>
@@ -301,7 +298,6 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
       <button id="dltet" class="sec mini" disabled>Tetangga (CSV)</button>
     </div>
   </details>
-  <div class="btn-row" style="margin-top:14px"><button id="su-next-preview" class="sec">Lihat pratinjau &rarr;</button></div>
 </div>
 
 <div class="card" id="su-sec-preview">
@@ -310,7 +306,6 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
   <p class="legend"><span><i style="background:#1d4ed8"></i>Garis batas terdeteksi</span><span><i style="background:#f59e0b"></i>Kontur kandidat</span><span><i style="background:#059669"></i>Polygon final</span><span><i style="background:#7c3aed"></i>ROI</span></p>
   <div class="wrap"><canvas id="cv" width="1060" height="600"></canvas></div>
   <small>Layer DXF: batas bidang (polyline tertutup), NIB, LUAS, SKETSA, LABEL, FRAME, UTARA. Satuan meter.</small>
-  <div class="btn-row" style="margin-top:14px"><button id="su-next-cal" class="sec">Lanjut ke Kalibrasi &rarr;</button></div>
 </div>
 
 <div class="card" id="su-cal">
@@ -334,7 +329,7 @@ button.side-item.active:hover:not(:disabled){background:var(--ac-soft)}
 
 <div class="card" id="su-export">
   <h2>Keterangan bidang &amp; ekspor</h2>
-  <p class="hint">Diisi otomatis dari Excel (baris pertama). Yang diisi akan ditulis sebagai teks di DXF; yang kosong dilewati. DXF tidak menyimpan CRS &mdash; catat zonanya (lihat Kalibrasi di atas).</p>
+  <p class="hint">Diisi otomatis dari Excel (baris pertama). Yang diisi akan ditulis sebagai teks di DXF; yang kosong dilewati. DXF tidak menyimpan CRS &mdash; catat zonanya (TM-3 zona 48.1).</p>
   <div class="cal-grid">
     <label>Nama pemilik<input type="text" id="su-k-nama" style="width:100%"></label>
     <label>No. Hak<input type="text" id="su-k-hak" style="width:100%"></label>
@@ -2038,11 +2033,11 @@ function suUpdateMpp(){
 }
 suEl('datafile')?.addEventListener('change',()=>{ suSetStep(1); suRefreshStatus(); setTimeout(()=>{ suRefreshStatus(); suFillKet(); }, 900); });
 suEl('pdf')?.addEventListener('change',()=>{ suRefreshStatus(); });
-suEl('go')?.addEventListener('click',()=>suSetStep(3));
-suEl('loadsu')?.addEventListener('click',()=>suSetStep(2));
-suEl('seq')?.addEventListener('click',()=>suSetStep(2));
-suEl('run')?.addEventListener('click',()=>suSetStep(3));
-suEl('dlulzip')?.addEventListener('click',()=>suSetStep(5));
+suEl('go')?.addEventListener('click',()=>suSetStep(1));
+suEl('loadsu')?.addEventListener('click',()=>suSetStep(1));
+suEl('seq')?.addEventListener('click',()=>suSetStep(1));
+suEl('run')?.addEventListener('click',()=>suSetStep(1));
+suEl('dlulzip')?.addEventListener('click',()=>suSetStep(2));
 suEl('scale')?.addEventListener('change',suUpdateMpp);
 suEl('pick-surat')?.addEventListener('click',()=>setTimeout(()=>{ suFillKet(); suUpdateMpp(); }, 300));
 document.querySelectorAll('input[name="su-loc"]').forEach(r=>r.addEventListener('change',()=>{
@@ -2068,20 +2063,20 @@ document.querySelectorAll('.app-sidebar .side-logo').forEach(logo=>{
   logo.addEventListener('click',()=>logo.closest('.app-sidebar')?.classList.toggle('expanded'));
 });
 suEl('home-surat')?.addEventListener('click',()=>{ setTool('surat'); suShowPage(1); });
-suEl('pick-surat')?.addEventListener('click',()=>setTimeout(()=>suShowPage(1),50));
+suEl('pick-surat')?.addEventListener('click',()=>suShowPage(1));
 suEl('home-eg')?.addEventListener('click',()=>setTool('eg'));
 suEl('home-beranda')?.addEventListener('click',()=>{ showHome(); window.scrollTo({top:0, behavior:'smooth'}); });
 suEl('su-exp-zip')?.addEventListener('click',()=>suEl('dlulzip')?.click());
 suEl('su-exp-dxf')?.addEventListener('click',()=>suEl('dl')?.click());
 /* Halaman alat: satu menu = satu halaman. Menu lain disembunyikan. */
-const SU_PAGES={1:['su-sec-upload','su-sec-proses'],2:['su-sec-preview'],3:['su-sec-preview'],4:['su-cal'],5:['su-export']};
+const SU_PAGES={1:['su-sec-upload','su-sec-proses','su-sec-preview'],2:['su-export']};
 function suShowPage(n){
   const show=SU_PAGES[n]||SU_PAGES[1];
   ['su-sec-upload','su-sec-proses','su-sec-preview','su-cal','su-export'].forEach(id=>{
     const el=suEl(id); if(el) el.style.display=show.includes(id)?'':'none';
   });
   const lg=document.querySelector('#tool-surat .app-legend');
-  if(lg) lg.style.display=(n===2||n===3)?'':'none';
+  if(lg) lg.style.display=(n===1)?'':'none';
   suSetStep(n);
   window.scrollTo({top:0});
 }
@@ -2092,9 +2087,7 @@ document.querySelectorAll('#tool-surat .side-item').forEach((el,i)=>{
     suShowPage(i+1);
   });
 });
-suEl('su-next-preview')?.addEventListener('click',()=>suShowPage(2));
-suEl('su-next-cal')?.addEventListener('click',()=>suShowPage(4));
-suEl('su-next-export')?.addEventListener('click',()=>suShowPage(5));
+suEl('su-next-export')?.addEventListener('click',()=>suShowPage(2));
 
 </script>
 </body>
