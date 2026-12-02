@@ -69,6 +69,7 @@ canvas{display:block;max-width:100%;height:auto}
 small{color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
 .grid label{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 11px}
+select{padding:9px 10px;border:1px solid var(--bd2);border-radius:9px;background:var(--card);color:var(--fg);font:inherit;font-size:14px}
 .eg-wrap{overflow-x:auto;margin-top:10px}
 table.eg-tbl{border-collapse:collapse;width:100%;font-size:13px}
 table.eg-tbl th,table.eg-tbl td{border:1px solid var(--bd);padding:5px 8px;text-align:right;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -207,10 +208,20 @@ table.eg-tbl th{background:var(--bg);font-weight:700}
 <div id="tool-eg" style="display:none">
 <div class="card" id="egstar">
   <h2>Titik ukur EGStar &rarr; DXF</h2>
-  <p class="hint">CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label. Proyeksi Transverse Mercator TM-3 zona 48.1, meridian tengah 103.5&deg;. Berjalan di browser, tanpa internet, file tidak diunggah.</p>
+  <p class="hint">CSV atau DXF dari EGStar (GNSS) jadi DXF titik + label. Proyeksi Transverse Mercator TM-3 zona 48.1, meridian tengah 103.5&deg;. Kalau datum saat ukur salah (mis. Beijing 1954), pilih datumnya di bawah supaya tetap dikonversi ke TM-3 48.1. Berjalan di browser, tanpa internet, file tidak diunggah.</p>
   <div class="row">
     <div class="upload"><label>1. File dari EGStar<small>.csv, .txt, atau .dxf &mdash; kolom: Point name, Latitude, Longitude, Height</small><input type="file" id="eg-file" accept=".csv,.txt,.dxf"></label></div>
     <label>2. Meridian tengah (derajat desimal)<input type="number" id="eg-cm" value="103.5" step="0.0001"><small>TM-3 zona 48.1 = 103.5. Di EGStar tertulis 103.3 (format derajat-menit). Untuk input DXF, kolom ini tidak dipakai.</small></label>
+    <label>Datum koordinat input<select id="eg-datum"><option value="wgs84" selected>WGS84 (benar)</option><option value="cgcs2000">CGCS2000 (hampir sama dengan WGS84)</option><option value="beijing1954">Beijing 1954 (salah ukur &mdash; dikonversi ke WGS84)</option></select><small>Kalau saat ukur receiver salah disetel ke Beijing, pilih Beijing 1954 di sini supaya tetap bisa dikonversi ke TM-3 48.1.</small></label>
+    <div id="eg-datum-params" style="display:none;flex-basis:100%;border:1px dashed var(--bd2);border-radius:8px;padding:12px">
+      <b style="font-size:13px">Parameter geser Beijing 1954 &rarr; WGS84 (meter, EPSG:15918)</b>
+      <div class="row" style="margin-top:8px">
+        <label>dX (m)<input type="number" id="eg-dx" value="12.646" step="0.001"></label>
+        <label>dY (m)<input type="number" id="eg-dy" value="-155.176" step="0.001"></label>
+        <label>dZ (m)<input type="number" id="eg-dz" value="-80.863" step="0.001"></label>
+      </div>
+      <p class="eg-note" style="margin:8px 0 0">Perkiraan, bukan nilai pasti: parameter EPSG ini diturunkan untuk wilayah China dan bisa meleset puluhan meter di luar China. Kalau kantor/BPN punya parameter 3-parameter lokal (dari titik kontrol), ganti ketiga angka di atas dengan angka itu. Untuk batas yang sah, kalibrasi dengan titik kontrol lokal.</p>
+    </div>
     <label>Tinggi teks (m)<input type="number" id="eg-th" value="1" step="0.1"></label>
     <label>Jarak label dari titik (m)<input type="number" id="eg-off" value="0.5" step="0.1"></label>
   </div>
@@ -1706,6 +1717,36 @@ function egTampil(rows,dariDXF){
       (aneh?' PERINGATAN: ada X/Y yang tidak wajar (X di luar 100.000-900.000 atau Y negatif), kemungkinan proyeksi di EGStar salah. Pakai CSV.':'');
   }
 }
+/* ---------- Datum input -> WGS84 (untuk CSV; DXF diabaikan) ---------- */
+/* Beijing 1954: elipsoid Krassovsky 1940 (a=6378245, 1/f=298.3). CGCS2000: a=6378137, 1/f=298.257222101, praktis = WGS84. */
+/* Konversi pakai translasi geosentrik 3-parameter (Molodensky sederhananya: lat/lon -> ECEF -> +dX/dY/dZ -> lat/lon WGS84). */
+function egGeodeticToEcef(latDeg, lonDeg, h, a, f){
+  const rad = Math.PI/180, phi = latDeg*rad, lam = lonDeg*rad;
+  const e2 = f*(2-f), N = a/Math.sqrt(1-e2*Math.sin(phi)*Math.sin(phi));
+  return {x:(N+h)*Math.cos(phi)*Math.cos(lam), y:(N+h)*Math.cos(phi)*Math.sin(lam), z:(N*(1-e2)+h)*Math.sin(phi)};
+}
+function egEcefToGeodetic(x, y, z, a, f){
+  const e2 = f*(2-f), ep2 = e2/(1-e2);
+  const p = Math.hypot(x, y), lon = Math.atan2(y, x);
+  let lat = Math.atan2(z, p*(1-e2)), h = 0;
+  for(let i=0;i<10;i++){
+    const N = a/Math.sqrt(1-e2*Math.sin(lat)*Math.sin(lat));
+    h = p/Math.cos(lat)-N;
+    lat = Math.atan2(z, p*(1-e2*N/(N+h)));
+  }
+  return {lat:lat*180/Math.PI, lon:lon*180/Math.PI, h};
+}
+function egDatumToWgs84(lat, lon, h, datum, dx, dy, dz){
+  if(datum==='wgs84') return {lat, lon, h};
+  if(datum==='cgcs2000'){
+    // CGCS2000 vs WGS84: beda elipsoid sepersekian milimeter, untuk kerja lapangan dianggap sama.
+    return {lat, lon, h};
+  }
+  // beijing1954: Krassovsky -> ECEF -> geser -> WGS84
+  const ecef = egGeodeticToEcef(lat, lon, h, 6378245, 1/298.3);
+  return egEcefToGeodetic(ecef.x+dx, ecef.y+dy, ecef.z+dz, 6378137, 1/298.257223563);
+}
+
 function egHitung(){
   egEl('eg-msg').textContent=''; egEl('eg-msg').style.color='#b00020';
   const file=egEl('eg-file').files[0]; if(!file) return;
@@ -1714,13 +1755,22 @@ function egHitung(){
   const reader=new FileReader();
   reader.onload=()=>{
     try{
-      let tukar=false;
+      let tukar=false, datumNote='';
       if(adaDXF) egHasil=egParseDXF(reader.result);
       else { const rr=egParseCSV(reader.result); tukar=rr.tertukar;
-             egHasil=rr.map(r=>({...r,...egTmForward(r.lat,r.lon,cm,0.9999,200000,1500000)})); }
+             const datum=egEl('eg-datum').value;
+             const dx=parseFloat(egEl('eg-dx').value)||0, dy=parseFloat(egEl('eg-dy').value)||0, dz=parseFloat(egEl('eg-dz').value)||0;
+             egHasil=rr.map(r=>{
+               const w=egDatumToWgs84(r.lat, r.lon, r.z, datum, dx, dy, dz);
+               return {...r, lat0:r.lat, lon0:r.lon, lat:w.lat, lon:w.lon, z:w.h, datum};
+             }).map(r=>({...r,...egTmForward(r.lat,r.lon,cm,0.9999,200000,1500000)}));
+             if(datum==='beijing1954') datumNote='Datum input Beijing 1954 dikonversi ke WGS84 (dX '+dx+', dY '+dy+', dZ '+dz+' m, EPSG:15918, perkiraan). Cek dengan titik kontrol sebelum dipakai untuk batas.';
+             else if(datum==='cgcs2000') datumNote='Datum input CGCS2000 dianggap sama dengan WGS84.';
+           }
       egBaseName=file.name.replace(/\.[^.]+$/,'') + (adaDXF?'_label':'');
       egTampil(egHasil,adaDXF);
-      if(tukar){ egEl('eg-msg').style.color='#555'; egEl('eg-msg').textContent='Catatan: kolom Latitude dan Longitude di CSV ini tertukar (isinya terbalik dari judul kolomnya). Sudah diperbaiki otomatis.'; }
+      if(datumNote){ egEl('eg-msg').style.color='#555'; egEl('eg-msg').textContent=datumNote; }
+      else if(tukar){ egEl('eg-msg').style.color='#555'; egEl('eg-msg').textContent='Catatan: kolom Latitude dan Longitude di CSV ini tertukar (isinya terbalik dari judul kolomnya). Sudah diperbaiki otomatis.'; }
     }catch(e){
       egHasil=[]; egEl('eg-tbl').innerHTML=''; egEl('eg-msg').textContent=e.message;
       egEl('eg-btnDxf').disabled=true; egEl('eg-btnCsv').disabled=true;
@@ -1730,13 +1780,21 @@ function egHitung(){
 }
 egEl('eg-file').addEventListener('change',egHitung);
 egEl('eg-cm').addEventListener('change',egHitung);
+egEl('eg-datum').addEventListener('change',()=>{
+  egEl('eg-datum-params').style.display = egEl('eg-datum').value==='beijing1954' ? '' : 'none';
+  egHitung();
+});
+['eg-dx','eg-dy','eg-dz'].forEach(id=>egEl(id).addEventListener('change',egHitung));
 egEl('eg-btnDxf').addEventListener('click',()=>{
   const th=parseFloat(egEl('eg-th').value)||1, off=parseFloat(egEl('eg-off').value);
   egDownload(egBaseName+'.dxf', egBuildDXF(egHasil,th,isNaN(off)?0.5:off), 'application/dxf');
 });
 egEl('eg-btnCsv').addEventListener('click',()=>{
-  let tt='Point,X,Y,Z,Lat,Lon\r\n';
-  for(const pp of egHasil) tt+=`${pp.name},${pp.x.toFixed(3)},${pp.y.toFixed(3)},${pp.z.toFixed(3)},${pp.lat??''},${pp.lon??''}\r\n`;
+  const hasDatum = egHasil.some(pp=>pp.datum && pp.datum!=='wgs84');
+  let tt= hasDatum ? 'Point,X,Y,Z,Lat_asal,Lon_asal,Lat_WGS84,Lon_WGS84,Datum\r\n' : 'Point,X,Y,Z,Lat,Lon\r\n';
+  for(const pp of egHasil) tt+= hasDatum
+    ? `${pp.name},${pp.x.toFixed(3)},${pp.y.toFixed(3)},${pp.z.toFixed(3)},${pp.lat0??pp.lat},${pp.lon0??pp.lon},${pp.lat.toFixed(7)},${pp.lon.toFixed(7)},${pp.datum||''}\r\n`
+    : `${pp.name},${pp.x.toFixed(3)},${pp.y.toFixed(3)},${pp.z.toFixed(3)},${pp.lat??''},${pp.lon??''}\r\n`;
   egDownload(egBaseName+'_XY.csv', tt, 'text/csv');
 });
 
