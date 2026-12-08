@@ -1147,7 +1147,7 @@ $('datafile').addEventListener('change',async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{ OUTNAME=f.name.replace(/\.[^.]+$/,'').replace(/[^\w\-]+/g,'_')||'su_digitasi_underlay'; FILEROWS=await readDataFile(f); setCSV(FILEROWS);
     const nh=FILEROWS.filter(r=>r.halaman_sketsa).length;
-    log(`File data: ${FILEROWS.length} baris dibaca dari ${f.name} (contoh NIB: ${FILEROWS.slice(0,2).map(r=>r.nib||'-').join(' | ')}).`+(nh===FILEROWS.length?' Semua baris sudah punya halaman_sketsa, OCR tidak diperlukan.':(pdf?' Klik "Cocokkan halaman PDF ke Excel" atau Proses.':' Sekarang pilih file PDF.')),true); }
+    log(`File data: ${FILEROWS.length} baris dibaca dari ${f.name} (contoh NIB: ${FILEROWS.slice(0,2).map(r=>r.nib||'-').join(' | ')}).`+(nh===FILEROWS.length?' Semua baris sudah punya halaman_sketsa, pencocokan tidak diperlukan.':(pdf?' Klik Proses (dicocokkan menurut urutan) atau "Cocokkan halaman (OCR)" bila urutan tidak cocok.':' Sekarang pilih file PDF.')),true); }
   catch(err){ FILEROWS=null; log('!! Gagal membaca file: '+err.message,true); }
 });
 $('loadsu').addEventListener('click',async()=>{
@@ -1168,7 +1168,19 @@ $('run').addEventListener('click',async()=>{
   $('run').disabled=true; $('dl').disabled=true; $('dlzip').disabled=true; $('dltet').disabled=true; $('dlimg').disabled=true; $('dlul').disabled=true; $('dlulzip').disabled=true;
   log(`Memproses ${rows.length} bidang...`,true);
   OCR.on=false;
-  const useNb=false, useSU=rows.length===0||rows.every(r=>!r.halaman_sketsa)||(!!FILEROWS&&rows.some(r=>!r.halaman_sketsa));
+  // Default: cocokkan menurut URUTAN (baris Excel ke-n -> halaman sketsa 2n).
+  // OCR hanya dipakai bila checkbox "Cocokkan halaman dengan OCR" di Pengaturan
+  // lanjutan dinyalakan (lambat, butuh internet; untuk kasus urutan Excel != urutan PDF).
+  const wantOCR=$('useocr').checked;
+  const needMatch=rows.length===0||rows.every(r=>!r.halaman_sketsa)||(!!FILEROWS&&rows.some(r=>!r.halaman_sketsa));
+  const useNb=false, useSU=wantOCR&&needMatch;
+  if(!wantOCR&&!rows.length){ log('!! Tidak ada data bidang: muat Excel/CSV dulu, atau nyalakan "Cocokkan halaman dengan OCR" di Pengaturan lanjutan agar data dibaca dari PDF.',true);
+    $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; return; }
+  if(!wantOCR&&rows.some(r=>!r.halaman_sketsa)){
+    let n=0; rows.forEach((r,i)=>{ if(!r.halaman_sketsa){ r.halaman_sketsa=String(2*i+2); n++; } }); setCSV(rows); window.SEQMODE=true;
+    log(`Dicocokkan menurut URUTAN tanpa OCR: ${n} baris belum punya halaman_sketsa, baris Excel ke-n memakai halaman sketsa 2n. Pastikan urutan Excel = urutan PDF (data SU lalu sketsa). Bila urutan tidak cocok, nyalakan "Cocokkan halaman dengan OCR" di Pengaturan lanjutan lalu Proses lagi.`,true);
+    if(pdf&&pdf.numPages<2*rows.length) log('!! PDF kurang halaman untuk semua baris Excel.');
+  }
   if(useNb||useSU){
     try{ log('Memuat OCR (tesseract.js)...'); await loadTess();
       if(useNb){ OCR.worker=OCR.worker||await mkWorker();

@@ -70,6 +70,7 @@
     <div class="upload"><label>2. File PDF scan<small>PDF Surat Ukur, hasil scan</small><input type="file" id="pdf" accept="application/pdf"></label></div>
     <button id="go" style="align-self:end">▶ Proses &amp; Unduh ZIP</button>
     <details style="width:100%"><summary>Pengaturan lanjutan (otomatis, biasanya tidak perlu diubah)</summary><div class="grid">
+    <label class="chk"><input type="checkbox" id="useocr"> Cocokkan halaman dengan OCR (lambat, butuh internet — nyalakan hanya bila urutan Excel ≠ urutan PDF)</label>
     <label>Koreksi skala underlay<input type="number" id="ulfix" value="1" step="any" min="0.0001" title="Biarkan 1. Ubah hanya bila PDF underlay di AutoCAD terlihat tidak pas ukurannya dengan garis digitasi."></label>
     <label>Path PDF di DXF (opsional)<input type="text" id="ulpath" style="width:280px" placeholder="kosong = nama file saja (folder sama dgn DXF)" title="Isi path lengkap, mis. D:\\Kerja\\ulak_pandan_3.pdf, bila DXF dan PDF tidak akan berada di satu folder."></label>
     <label>Skala 1 :<input type="number" id="scale" value="2500" min="1"></label>
@@ -93,7 +94,7 @@
 </div>
 
 <details class="card"><summary>Data bidang (hasil baca Excel, bisa diedit)</summary>
-  <label style="margin-bottom:6px">Data bidang (dari Excel/CSV, boleh diedit) — kolom <b>halaman_sketsa</b> diisi otomatis saat PDF dicocokkan (atau isi manual: nomor halaman sketsa, mulai 1). Bila semua baris sudah punya halaman_sketsa, OCR tidak dipakai sama sekali. Kolom <b>putar</b> opsional: 1 = paksa putar 180°, 0 = paksa tidak, kosong = otomatis.</label>
+  <label style="margin-bottom:6px">Data bidang (dari Excel/CSV, boleh diedit) — kolom <b>halaman_sketsa</b> diisi otomatis saat Proses, menurut urutan (baris ke-n → halaman sketsa 2n). Bila urutan Excel ≠ urutan PDF, nyalakan "Cocokkan halaman dengan OCR" di Pengaturan lanjutan. Bisa juga isi manual: nomor halaman sketsa, mulai 1. Bila semua baris sudah punya halaman_sketsa, pencocokan tidak dipakai sama sekali. Kolom <b>putar</b> opsional: 1 = paksa putar 180°, 0 = paksa tidak, kosong = otomatis.</label>
   <textarea id="csv" spellcheck="false">halaman_sketsa,nib,no_su,kotak,luas,pemohon,putar,no_hak
 </textarea>
 </details>
