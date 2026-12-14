@@ -274,7 +274,7 @@ function findRoads(polys,outline){ // jalan = garis yang punya pasangan sejajar 
   for(const p of polys){
     let cur=[];
     for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i];
-      if(near(a[0],a[1])<4&&near(b[0],b[1])<4){ if(cur.length>1) rest.push(cur); cur=[]; continue; }
+      if(near(a[0],a[1])<2.5*EPS&&near(b[0],b[1])<2.5*EPS){ if(cur.length>1) rest.push(cur); cur=[]; continue; } // segmen yang menempel pada batas bidang (termasuk salinan batas yang masih bergelombang) bukan jalan
       if(!cur.length) cur=[a]; cur.push(b); }
     if(cur.length>1) rest.push(cur);
   }
@@ -325,24 +325,24 @@ function straighten(V,closed,eps){ // luruskan kelokan kecil pada garis yang seb
     }
     for(let i=closed?0:1;i<(closed?n:n-2);i++){ // pasangan titik berurutan pada satu garis/sudut
       const a=at(i-1), b=at(i), c=at(i+1), d=at(i+2), bc=Math.hypot(b[0]-c[0],b[1]-c[1]);
-      if(bc>6*eps) continue;
+      if(bc>7*eps) continue;
       if(Math.hypot(b[0]-a[0],b[1]-a[1])<3*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<3*eps) continue;
       if(ang(a,b,[b[0]+d[0]-c[0],b[1]+d[1]-c[1]])<=18){ // transisi pendek: garis bergeser sejajar lalu lurus lagi
         const m=Math.max(dist(a,c,b),dist(c,b,d)); // kedalaman geseran sejajarnya, bukan simpangan dari diagonal a-d (geseran asli yang dalam harus tetap ada)
-        if(n-2>=minPts&&m<=tol&&(!best||m/tol<best.s)) best={s:m/tol,idx:[i,i+1]};
+        if(bc<=6*eps&&n-2>=minPts&&m<=tol&&(!best||m/tol<best.s)) best={s:m/tol,idx:[i,i+1]};
         continue;
       }
       // sudut terpotong miring kecil (chamfer hasil scan): ganti dua titiknya dengan titik potong
       // perpanjangan sisi sebelum dan sesudahnya, jadi sudutnya siku/tajam lagi. Sisi pendek asli
-      // yang lebih panjang dari 4,5*eps, dan takik sejajar (garisnya tidak berpotongan), tetap ada.
-      if(bc>4.5*eps||Math.hypot(b[0]-a[0],b[1]-a[1])<6*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<6*eps) continue;
+      // yang lebih panjang dari 7*eps, dan takik sejajar (garisnya tidak berpotongan), tetap ada.
+      if(bc>7*eps||Math.hypot(b[0]-a[0],b[1]-a[1])<6*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<6*eps) continue;
       const sgn=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]));
       if(!sgn(a,b,c)||sgn(a,b,c)!==sgn(b,c,d)) continue;
       const r=[b[0]-a[0],b[1]-a[1]], t2=[d[0]-c[0],d[1]-c[1]], den=r[0]*t2[1]-r[1]*t2[0];
       if(Math.abs(den)<1e-9) continue;
       const t=((c[0]-a[0])*t2[1]-(c[1]-a[1])*t2[0])/den, q=[a[0]+t*r[0],a[1]+t*r[1]];
       if(Math.hypot(q[0]-b[0],q[1]-b[1])>6*eps||Math.hypot(q[0]-c[0],q[1]-c[1])>6*eps) continue;
-      const s=bc/(4.5*eps);
+      const s=bc/(7*eps);
       if(!best||s<best.s) best={s,idx:[i,i+1],pt:q};
     }
     if(!best) break;
@@ -943,10 +943,6 @@ async function vectorize(idx,forceFlip,forceGray){
     if(s.length>=2) polys.push(s);
   }
   let polysC=$('tidy').checked?tidyPolys(polys):polys;
-  if($('tidy').checked) polysC=polysC.map(p=>{ // garis sketsa/jalan/tetangga: luruskan kelokan kecil (snap di tidyPolys juga bisa menimbulkan kelokan)
-    const a=p[0], b=p[p.length-1];
-    if(p.length>=5&&Math.hypot(a[0]-b[0],a[1]-b[1])<=SNAP&&polyArea(p)>25*EPS*EPS) return straightenRing(fitCollapseRing(straightenRing(p.concat([[a[0],a[1]]]),EPS),EPS),EPS); // loop tertutup, mis. bangunan
-    return fitCollapseOpen(straightenOpen(p,EPS),EPS); });
   if(NOTXT){ // coretan kecil yang berdiri sendiri (tidak tersambung ke garis lain), bukan segmen lurus dan bukan kotak tertutup = sisa tulisan
     const tol=SNAP*1.5, TXTISO=MIN_COMP;
     const near=(q,pi)=>{ for(let j=0;j<polysC.length;j++){ if(j===pi) continue; for(const r of polysC[j]) if(Math.abs(r[0]-q[0])<=tol&&Math.abs(r[1]-q[1])<=tol) return true; } return false; };
@@ -957,21 +953,26 @@ async function vectorize(idx,forceFlip,forceGray){
       const f=q[0], l=q[q.length-1]; if(q.length>=4&&Math.hypot(f[0]-l[0],f[1]-l[1])<=tol) return true;
       return near(f,pi)||near(l,pi); });
   }
+  const polysRaw=polysC; // sebelum diluruskan: deteksi jalan memakai garis asli, supaya pasangan tepi jalan yang jaraknya di batas toleransi tidak hilang setelah diluruskan
+  if($('tidy').checked) polysC=polysC.map(p=>{ // garis sketsa/jalan/tetangga: luruskan kelokan kecil (snap di tidyPolys juga bisa menimbulkan kelokan)
+    const a=p[0], b=p[p.length-1];
+    if(p.length>=5&&Math.hypot(a[0]-b[0],a[1]-b[1])<=SNAP&&polyArea(p)>25*EPS*EPS) return straightenRing(fitCollapseRing(straightenRing(p.concat([[a[0],a[1]]]),EPS),EPS),EPS); // loop tertutup, mis. bangunan
+    return fitCollapseOpen(straightenOpen(p,EPS),EPS); });
   let outline=null, dil=0;
   const oc=parcelOutline(img,w,h);
   if(oc){ outline=oc.poly.map(([x,y])=>[x+x0,y+y0]); dil=oc.dil; }
-  return {polysC,outline,dil};
+  return {polysC,polysRaw,outline,dil};
   };
   let R=post(img,w,h,x0,y0), gray=null, extraPx=0;
-  if(forceGray) R={polysC:[],outline:null,dil:0};
+  if(forceGray) R={polysC:[],polysRaw:[],outline:null,dil:0};
   if(!R.outline||R.dil>0){ // garis batas abu-abu / putus-putus: coba cincin tertutup dari pita abu-abu
     const gr=grayRingImage(g,W,H);
     if(gr){ const R2=post(gr.img,gr.w,gr.h,gr.x0,gr.y0); if(R2.outline&&(!R.outline||(R2.dil===0&&!gr.fill))){ R=R2; gray={hi:gr.hi,k:gr.k,count:gr.count,fill:!!gr.fill}; extraPx=gr.extraPx; } }
   }
   const polysC=R.polysC, outline=R.outline, dil=R.dil;
   const words=(OCR.on&&!gray)?await ocrWords(bw,W,H,lab,arrowId,{x0,y0,w,h}):[];
-  const roads=outline?findRoads(polysC,outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)):[];
-  return {polys:polysC,ang,flipped,W,H,outline,dil,words,roads,gray,extraPx};
+  const roads=outline?findRoads(R.polysRaw||polysC,outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)):[];
+  return {polys:polysC,polysRaw:R.polysRaw,ang,flipped,W,H,outline,dil,words,roads,gray,extraPx};
 }
 
 const LBLH=55; // pad 10 + tumpukan label (35+5) + sisa
@@ -1306,7 +1307,7 @@ $('run').addEventListener('click',async()=>{
           const a1=pa(v), a2=pa(v2);
           if(!plaus(v)||a2>=1.6*a1){
             const blk=v; v=v2; v.sub=Math.round(a1/a2*100);
-            try{ const rd=findRoads(blk.polys,v.outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
+            try{ const rd=findRoads(blk.polysRaw||blk.polys,v.outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
           }
         }
       }
