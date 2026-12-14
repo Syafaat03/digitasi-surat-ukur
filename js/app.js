@@ -323,23 +323,81 @@ function straighten(V,closed,eps){ // luruskan kelokan kecil pada garis yang seb
       const a=at(i-1), b=at(i), c=at(i+1), d=dist(a,b,c), an=ang(a,b,c);
       if(an<=22&&d<=tol){ const s=d/tol+an/44; if(!best||s<best.s) best={s,idx:[i]}; }
     }
-    if(n-2>=minPts) for(let i=closed?0:1;i<(closed?n:n-2);i++){ // transisi pendek: garis bergeser sejajar lalu lurus lagi
-      const a=at(i-1), b=at(i), c=at(i+1), d=at(i+2);
-      if(Math.hypot(b[0]-c[0],b[1]-c[1])>6*eps) continue;
+    for(let i=closed?0:1;i<(closed?n:n-2);i++){ // pasangan titik berurutan pada satu garis/sudut
+      const a=at(i-1), b=at(i), c=at(i+1), d=at(i+2), bc=Math.hypot(b[0]-c[0],b[1]-c[1]);
+      if(bc>6*eps) continue;
       if(Math.hypot(b[0]-a[0],b[1]-a[1])<3*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<3*eps) continue;
-      if(ang(a,b,[b[0]+d[0]-c[0],b[1]+d[1]-c[1]])>18) continue; // arah sebelum dan sesudah transisi harus hampir sama
-      const m=Math.max(dist(a,c,b),dist(c,b,d)); // kedalaman geseran sejajarnya, bukan simpangan dari diagonal a-d (geseran asli yang dalam harus tetap ada)
-      if(m<=tol&&(!best||m/tol<best.s)) best={s:m/tol,idx:[i,i+1]};
+      if(ang(a,b,[b[0]+d[0]-c[0],b[1]+d[1]-c[1]])<=18){ // transisi pendek: garis bergeser sejajar lalu lurus lagi
+        const m=Math.max(dist(a,c,b),dist(c,b,d)); // kedalaman geseran sejajarnya, bukan simpangan dari diagonal a-d (geseran asli yang dalam harus tetap ada)
+        if(n-2>=minPts&&m<=tol&&(!best||m/tol<best.s)) best={s:m/tol,idx:[i,i+1]};
+        continue;
+      }
+      // sudut terpotong miring kecil (chamfer hasil scan): ganti dua titiknya dengan titik potong
+      // perpanjangan sisi sebelum dan sesudahnya, jadi sudutnya siku/tajam lagi. Sisi pendek asli
+      // yang lebih panjang dari 4,5*eps, dan takik sejajar (garisnya tidak berpotongan), tetap ada.
+      if(bc>4.5*eps||Math.hypot(b[0]-a[0],b[1]-a[1])<6*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<6*eps) continue;
+      const sgn=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]));
+      if(!sgn(a,b,c)||sgn(a,b,c)!==sgn(b,c,d)) continue;
+      const r=[b[0]-a[0],b[1]-a[1]], t2=[d[0]-c[0],d[1]-c[1]], den=r[0]*t2[1]-r[1]*t2[0];
+      if(Math.abs(den)<1e-9) continue;
+      const t=((c[0]-a[0])*t2[1]-(c[1]-a[1])*t2[0])/den, q=[a[0]+t*r[0],a[1]+t*r[1]];
+      if(Math.hypot(q[0]-b[0],q[1]-b[1])>6*eps||Math.hypot(q[0]-c[0],q[1]-c[1])>6*eps) continue;
+      const s=bc/(4.5*eps);
+      if(!best||s<best.s) best={s,idx:[i,i+1],pt:q};
     }
     if(!best) break;
     const drop=new Set(best.idx.map(i=>((i%n)+n)%n));
+    const first=((best.idx[0]%n)+n)%n, atPos=pts.filter((_,i)=>i<first&&!drop.has(i)).length;
     pts=pts.filter((_,i)=>!drop.has(i));
+    if(best.pt) pts.splice(atPos,0,best.pt);
   }
   return pts;
 }
 function straightenOpen(P,eps){ return P.length<3?P:straighten(P,false,eps); }
 function straightenRing(P,eps){ if(P.length<6) return P; const V=straighten(P.slice(0,-1),true,eps); V.push([V[0][0],V[0][1]]); return V; }
-function cleanRing(P,eps){ if(P.length<5) return P; const A=cleanRing0(P,eps), B=rdp(A,1.6*eps); return straightenRing(B.length>=5?cleanRing0(B,eps):A,eps); } // dua tahap: bersihkan, sederhanakan lagi lebih longgar, bersihkan lagi, lalu luruskan kelokan kecil
+function fitCollapseOpen(P,eps){ // runtuhan garis lurus: bila semua titik satu ruas menyimpang <= 2,2*eps dari garis
+  // lurus terbaiknya (fit total least squares), ruas itu jadi satu segmen lurus. Ini menangkap gelombang
+  // scan naik-turun yang simpangan titik-ke-titiknya besar, tetapi simpangannya dari garis lurus kecil.
+  // Ruas yang menyimpang lebih dari itu dipecah di titik terjauh dari tali busurnya, jadi belokan asli
+  // dan lengkungan tetap dipertahankan sebagai titik sudut.
+  if(P.length<3) return P;
+  const tol=2.2*eps;
+  const rec=(s,e)=>{
+    if(e-s<2) return P.slice(s,e+1);
+    let cx=0,cy=0; for(let i=s;i<=e;i++){ cx+=P[i][0]; cy+=P[i][1]; } cx/=(e-s+1); cy/=(e-s+1);
+    let sxx=0,syy=0,sxy=0;
+    for(let i=s;i<=e;i++){ const dx=P[i][0]-cx, dy=P[i][1]-cy; sxx+=dx*dx; syy+=dy*dy; sxy+=dx*dy; }
+    const th=0.5*Math.atan2(2*sxy,sxx-syy), nx=-Math.sin(th), ny=Math.cos(th);
+    let md=0; for(let i=s;i<=e;i++) md=Math.max(md,Math.abs((P[i][0]-cx)*nx+(P[i][1]-cy)*ny));
+    if(md<=tol) return [P[s],P[e]];
+    const a=P[s], b=P[e], dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1e-9;
+    let mi=-1; md=-1;
+    for(let i=s+1;i<e;i++){ const d=Math.abs((P[i][0]-a[0])*dy-(P[i][1]-a[1])*dx)/L; if(d>md){ md=d; mi=i; } }
+    if(mi<0) return [P[s],P[e]];
+    return rec(s,mi).concat(rec(mi,e).slice(1));
+  };
+  return rec(0,P.length-1);
+}
+function fitCollapseRing(P,eps){ // sama, tetapi per sisi di antara sudut asli (belokan >= 30 derajat); sudutnya tidak digeser
+  if(P.length<7) return P;
+  const V=P.slice(0,-1), n=V.length, corners=[];
+  for(let i=0;i<n;i++){ const a=V[(i+n-1)%n], b=V[i], c=V[(i+1)%n];
+    const u=[b[0]-a[0],b[1]-a[1]], v=[c[0]-b[0],c[1]-b[1]];
+    if(Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))*180/Math.PI>=30) corners.push(i); }
+  if(corners.length<2) return P;
+  const out=[];
+  for(let k=0;k<corners.length;k++){
+    const s=corners[k], e=corners[(k+1)%corners.length], chain=[];
+    for(let i=s;;i=(i+1)%n){ chain.push(V[i]); if(i===e) break; }
+    const col=fitCollapseOpen(chain,eps);
+    out.push(...(k?col.slice(1):col));
+  }
+  if(out.length>1&&out[0][0]===out[out.length-1][0]&&out[0][1]===out[out.length-1][1]) out.pop();
+  out.push([out[0][0],out[0][1]]);
+  return out;
+}
+function cleanRing(P,eps){ if(P.length<5) return P; const A=cleanRing0(P,eps), B=rdp(A,1.6*eps);
+  return straightenRing(fitCollapseRing(straightenRing(B.length>=5?cleanRing0(B,eps):A,eps),eps),eps); } // bersihkan, sederhanakan, lalu luruskan kelokan kecil dan runtuhkan gelombang scan jadi sisi lurus
 function simplifyVW(P,T){ // buang titik yang hanya bikin gerigi/duri (segitiga terkecil dulu)
   const Q=P.slice(0,-1);
   const tri=(a,b,c)=>Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2;
@@ -887,8 +945,8 @@ async function vectorize(idx,forceFlip,forceGray){
   let polysC=$('tidy').checked?tidyPolys(polys):polys;
   if($('tidy').checked) polysC=polysC.map(p=>{ // garis sketsa/jalan/tetangga: luruskan kelokan kecil (snap di tidyPolys juga bisa menimbulkan kelokan)
     const a=p[0], b=p[p.length-1];
-    if(p.length>=5&&Math.hypot(a[0]-b[0],a[1]-b[1])<=SNAP&&polyArea(p)>25*EPS*EPS) return straightenRing(p.concat([[a[0],a[1]]]),EPS); // loop tertutup, mis. bangunan
-    return straightenOpen(p,EPS); });
+    if(p.length>=5&&Math.hypot(a[0]-b[0],a[1]-b[1])<=SNAP&&polyArea(p)>25*EPS*EPS) return straightenRing(fitCollapseRing(straightenRing(p.concat([[a[0],a[1]]]),EPS),EPS),EPS); // loop tertutup, mis. bangunan
+    return fitCollapseOpen(straightenOpen(p,EPS),EPS); });
   if(NOTXT){ // coretan kecil yang berdiri sendiri (tidak tersambung ke garis lain), bukan segmen lurus dan bukan kotak tertutup = sisa tulisan
     const tol=SNAP*1.5, TXTISO=MIN_COMP;
     const near=(q,pi)=>{ for(let j=0;j<polysC.length;j++){ if(j===pi) continue; for(const r of polysC[j]) if(Math.abs(r[0]-q[0])<=tol&&Math.abs(r[1]-q[1])<=tol) return true; } return false; };
@@ -912,7 +970,7 @@ async function vectorize(idx,forceFlip,forceGray){
   }
   const polysC=R.polysC, outline=R.outline, dil=R.dil;
   const words=(OCR.on&&!gray)?await ocrWords(bw,W,H,lab,arrowId,{x0,y0,w,h}):[];
-  const roads=outline?findRoads(polysC,outline).map(p=>straightenOpen(simplifyOpenVW(p,VWA),EPS)):[];
+  const roads=outline?findRoads(polysC,outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)):[];
   return {polys:polysC,ang,flipped,W,H,outline,dil,words,roads,gray,extraPx};
 }
 
@@ -1248,7 +1306,7 @@ $('run').addEventListener('click',async()=>{
           const a1=pa(v), a2=pa(v2);
           if(!plaus(v)||a2>=1.6*a1){
             const blk=v; v=v2; v.sub=Math.round(a1/a2*100);
-            try{ const rd=findRoads(blk.polys,v.outline).map(p=>straightenOpen(simplifyOpenVW(p,VWA),EPS)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
+            try{ const rd=findRoads(blk.polys,v.outline).map(p=>fitCollapseOpen(straightenOpen(simplifyOpenVW(p,VWA),EPS),EPS)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
           }
         }
       }
