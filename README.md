@@ -22,7 +22,7 @@ Semua diproses di browser — file tidak diunggah ke server.
 - Pencocokan halaman ke Excel via OCR (atau menurut urutan, tanpa OCR)
 - Skala 1:2500 (bisa diubah), grid susunan bidang, jarak antar bidang
 - Layer DXF: batas bidang, NIB, SU, Hak, jalan
-- Opsi: sertakan gambar sketsa, bidang tertutup + luas, rapikan garis, buang tulisan/angka
+- Opsi: sertakan gambar sketsa, bidang tertutup + luas, rapikan garis (termasuk meluruskan kelokan kecil pada garis lurus, mengikuti pengaturan Kerapian), buang tulisan/angka
 - Satuan meter
 
 ## Struktur

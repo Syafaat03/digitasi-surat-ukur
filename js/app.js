@@ -307,7 +307,39 @@ function cleanRing0(P,eps){ // luruskan gerigi pada poligon tertutup: gabungkan 
     if(!ch) break; }
   V.push([V[0][0],V[0][1]]); return V;
 }
-function cleanRing(P,eps){ if(P.length<5) return P; const A=cleanRing0(P,eps), B=rdp(A,1.6*eps); return B.length>=5?cleanRing0(B,eps):A; } // dua tahap: bersihkan, sederhanakan lagi lebih longgar, bersihkan lagi
+function straighten(V,closed,eps){ // luruskan kelokan kecil pada garis yang sebenarnya lurus, supaya tidak perlu dibenahi manual di CAD
+  // Titik dibuang hanya bila belokannya landai (<=22 derajat) DAN simpangannya dari garis lurus
+  // tetangganya <= 2,5*eps (eps mengikuti pengaturan Kerapian). Sudut asli yang landai tetapi
+  // simpangannya besar, dan sisi pendek asli yang dalam, tetap dipertahankan.
+  const tol=2.5*eps, minPts=closed?4:2;
+  const ang=(a,b,c)=>{ const u=[b[0]-a[0],b[1]-a[1]], v=[c[0]-b[0],c[1]-b[1]]; return Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))*180/Math.PI; };
+  const dist=(a,b,c)=>{ const dx=c[0]-a[0], dy=c[1]-a[1], L=Math.hypot(dx,dy)||1e-9; return Math.abs((b[0]-a[0])*dy-(b[1]-a[1])*dx)/L; };
+  let pts=V.slice();
+  for(let it=0;it<500;it++){
+    const n=pts.length; if(n<=minPts) break;
+    const at=i=>pts[((i%n)+n)%n];
+    let best=null; // kandidat dengan simpangan terkecil dibuang dulu, lalu dihitung ulang
+    for(let i=closed?0:1;i<(closed?n:n-1);i++){
+      const a=at(i-1), b=at(i), c=at(i+1), d=dist(a,b,c), an=ang(a,b,c);
+      if(an<=22&&d<=tol){ const s=d/tol+an/44; if(!best||s<best.s) best={s,idx:[i]}; }
+    }
+    if(n-2>=minPts) for(let i=closed?0:1;i<(closed?n:n-2);i++){ // transisi pendek: garis bergeser sejajar lalu lurus lagi
+      const a=at(i-1), b=at(i), c=at(i+1), d=at(i+2);
+      if(Math.hypot(b[0]-c[0],b[1]-c[1])>6*eps) continue;
+      if(Math.hypot(b[0]-a[0],b[1]-a[1])<3*eps||Math.hypot(d[0]-c[0],d[1]-c[1])<3*eps) continue;
+      if(ang(a,b,[b[0]+d[0]-c[0],b[1]+d[1]-c[1]])>18) continue; // arah sebelum dan sesudah transisi harus hampir sama
+      const m=Math.max(dist(a,c,b),dist(c,b,d)); // kedalaman geseran sejajarnya, bukan simpangan dari diagonal a-d (geseran asli yang dalam harus tetap ada)
+      if(m<=tol&&(!best||m/tol<best.s)) best={s:m/tol,idx:[i,i+1]};
+    }
+    if(!best) break;
+    const drop=new Set(best.idx.map(i=>((i%n)+n)%n));
+    pts=pts.filter((_,i)=>!drop.has(i));
+  }
+  return pts;
+}
+function straightenOpen(P,eps){ return P.length<3?P:straighten(P,false,eps); }
+function straightenRing(P,eps){ if(P.length<6) return P; const V=straighten(P.slice(0,-1),true,eps); V.push([V[0][0],V[0][1]]); return V; }
+function cleanRing(P,eps){ if(P.length<5) return P; const A=cleanRing0(P,eps), B=rdp(A,1.6*eps); return straightenRing(B.length>=5?cleanRing0(B,eps):A,eps); } // dua tahap: bersihkan, sederhanakan lagi lebih longgar, bersihkan lagi, lalu luruskan kelokan kecil
 function simplifyVW(P,T){ // buang titik yang hanya bikin gerigi/duri (segitiga terkecil dulu)
   const Q=P.slice(0,-1);
   const tri=(a,b,c)=>Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2;
@@ -853,6 +885,10 @@ async function vectorize(idx,forceFlip,forceGray){
     if(s.length>=2) polys.push(s);
   }
   let polysC=$('tidy').checked?tidyPolys(polys):polys;
+  if($('tidy').checked) polysC=polysC.map(p=>{ // garis sketsa/jalan/tetangga: luruskan kelokan kecil (snap di tidyPolys juga bisa menimbulkan kelokan)
+    const a=p[0], b=p[p.length-1];
+    if(p.length>=5&&Math.hypot(a[0]-b[0],a[1]-b[1])<=SNAP&&polyArea(p)>25*EPS*EPS) return straightenRing(p.concat([[a[0],a[1]]]),EPS); // loop tertutup, mis. bangunan
+    return straightenOpen(p,EPS); });
   if(NOTXT){ // coretan kecil yang berdiri sendiri (tidak tersambung ke garis lain), bukan segmen lurus dan bukan kotak tertutup = sisa tulisan
     const tol=SNAP*1.5, TXTISO=MIN_COMP;
     const near=(q,pi)=>{ for(let j=0;j<polysC.length;j++){ if(j===pi) continue; for(const r of polysC[j]) if(Math.abs(r[0]-q[0])<=tol&&Math.abs(r[1]-q[1])<=tol) return true; } return false; };
@@ -876,7 +912,7 @@ async function vectorize(idx,forceFlip,forceGray){
   }
   const polysC=R.polysC, outline=R.outline, dil=R.dil;
   const words=(OCR.on&&!gray)?await ocrWords(bw,W,H,lab,arrowId,{x0,y0,w,h}):[];
-  const roads=outline?findRoads(polysC,outline).map(p=>simplifyOpenVW(p,VWA)):[];
+  const roads=outline?findRoads(polysC,outline).map(p=>straightenOpen(simplifyOpenVW(p,VWA),EPS)):[];
   return {polys:polysC,ang,flipped,W,H,outline,dil,words,roads,gray,extraPx};
 }
 
@@ -1212,7 +1248,7 @@ $('run').addEventListener('click',async()=>{
           const a1=pa(v), a2=pa(v2);
           if(!plaus(v)||a2>=1.6*a1){
             const blk=v; v=v2; v.sub=Math.round(a1/a2*100);
-            try{ const rd=findRoads(blk.polys,v.outline).map(p=>simplifyOpenVW(p,VWA)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
+            try{ const rd=findRoads(blk.polys,v.outline).map(p=>straightenOpen(simplifyOpenVW(p,VWA),EPS)); if(rd.length) v.roads=rd; }catch(e3){} // jalan tetap diambil dari garis hitam
           }
         }
       }
