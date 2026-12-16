@@ -1401,12 +1401,14 @@ $('run').addEventListener('click',async()=>{
   $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; $('dlras').disabled=false;
 });
 
+try{ const om=localStorage.getItem('su-outmode'); if(om==='pdf'||om==='raster') $('outmode').value=om; }catch(e){}
+$('outmode').addEventListener('change',()=>{ try{ localStorage.setItem('su-outmode',$('outmode').value); }catch(e){} });
 $('go').addEventListener('click',async()=>{
   if($('run').disabled){ log('!! Pilih file Excel/CSV dan PDF dulu.',true); return; }
   $('go').disabled=true; $('run').click();
   await new Promise(r=>setTimeout(r,400));
   while($('run').disabled) await new Promise(r=>setTimeout(r,500));
-  if(result) $('dlras').click(); else log('!! Tidak ada hasil untuk diunduh.');
+  if(result) ($('outmode').value==='pdf'?$('dlulzip'):$('dlras')).click(); else log('!! Tidak ada hasil untuk diunduh.');
   $('go').disabled=false;
 });
 $('dl').addEventListener('click',()=>{

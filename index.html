@@ -40,7 +40,7 @@
     <span class="tico t1">SU</span>
     <h2>Surat Ukur PDF &rarr; DXF</h2>
     <p>Susun PDF scan, cocokkan dengan Excel, lalu digitasi jadi DXF siap AutoCAD.</p>
-    <p class="meta">Input: Excel/CSV bidang + PDF scan Surat Ukur<br>Output: ZIP &mdash; DXF + gambar sketsa per halaman (raster)</p>
+    <p class="meta">Input: Excel/CSV bidang + PDF scan Surat Ukur<br>Output: ZIP &mdash; DXF + raster per halaman / PDF underlay</p>
     <p class="go">Pilih alat ini &rarr;</p>
   </div>
   <div class="pick" id="pick-eg" role="button" tabindex="0">
@@ -68,6 +68,7 @@
   <div class="row">
     <div class="upload"><label>1. File Excel / CSV data bidang<small>.csv, .txt, .xlsx, .xls</small><input type="file" id="datafile" accept=".csv,.txt,.xlsx,.xls"></label></div>
     <div class="upload"><label>2. File PDF scan<small>PDF Surat Ukur, hasil scan</small><input type="file" id="pdf" accept="application/pdf"></label></div>
+    <label>3. Output gambar<select id="outmode"><option value="raster" selected>Raster per halaman (ringan)</option><option value="pdf">PDF underlay</option></select></label>
     <button id="go" style="align-self:end">▶ Proses &amp; Unduh ZIP</button>
     <details style="width:100%"><summary>Pengaturan lanjutan (otomatis, biasanya tidak perlu diubah)</summary><div class="grid">
     <label class="chk"><input type="checkbox" id="useocr"> Cocokkan halaman dengan OCR (lambat, butuh internet — nyalakan hanya bila urutan Excel ≠ urutan PDF)</label>
@@ -191,6 +192,6 @@
 <script src="vendor/pdf.min.js"></script>
 
 <script src="vendor/jszip.min.js"></script>
-<script src="js/app.js?v=20261216b"></script>
+<script src="js/app.js?v=20261216c"></script>
 </body>
 </html>
