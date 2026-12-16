@@ -1,3 +1,5 @@
+![Beranda DigiTanah](docs/digitanah-home.png)
+
 # DigiTanah
 
 Alat browser untuk digitasi bidang tanah. Dua alat dalam satu halaman:
