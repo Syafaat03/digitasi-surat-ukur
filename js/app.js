@@ -1235,7 +1235,7 @@ $('dlras').addEventListener('click',async()=>{ // utama: PDF dipecah per halaman
       await page.render({canvasContext:g0,viewport:vp}).promise;
       let cv=c0; if(t.flip){ cv=document.createElement('canvas'); cv.width=t.W; cv.height=t.H; const g1=cv.getContext('2d'); g1.translate(t.W,t.H); g1.rotate(Math.PI); g1.drawImage(c0,0,0); }
       z.file(m.nm,await new Promise(res=>cv.toBlob(res,'image/jpeg',0.85)));
-      log('gambar '+ ++n+'/'+its.length+' ('+m.nm+')',true); await tick(); }
+      log('gambar '+ ++n+'/'+its.length+' ('+m.nm+')'); await tick(); }
     z.file('BACA_DULU.txt','1. Ekstrak ZIP ini SEMUA ke satu folder.\r\n2. Buka '+OUTNAME+'.dxf dari folder hasil ekstrak (jangan dari dalam ZIP). Gambar sketsa per halaman (layer GAMBAR) otomatis termuat dari folder yang sama, sudah tersusun mengikuti grid digitasi.\r\nJangan ganti nama file .jpg-nya. Bila gambar terasa berat, bekukan (freeze) layer GAMBAR atau unload gambar yang tidak dipakai lewat perintah IMAGE.\r\n');
     download(OUTNAME+'.zip',await z.generateAsync({type:'blob',compression:'STORE'}));
     log('Selesai: '+OUTNAME+'.zip berisi '+OUTNAME+'.dxf + '+its.length+' gambar sketsa per halaman (raster, layer GAMBAR). Ekstrak SEMUA ke satu folder, lalu buka DXF dari folder itu.');
@@ -1259,7 +1259,7 @@ $('dlimg').addEventListener('click',async()=>{
       let cv=c0; if(t.flip){ cv=document.createElement('canvas'); cv.width=t.W; cv.height=t.H; const g1=cv.getContext('2d'); g1.translate(t.W,t.H); g1.rotate(Math.PI); g1.drawImage(c0,0,0); }
       const s=t.mpp*t.k, p0=tfPt(t,0,0);
       g.setTransform(s*t.ca/sp,-s*t.sa/sp,s*t.sa/sp,s*t.ca/sp,(p0[0]+it.ox-X0)/sp,(Y1-p0[1]-it.oy)/sp); g.drawImage(cv,0,0); g.setTransform(1,0,0,1,0,0);
-      log(`gambar ${++n}/${its.length}`,true); await tick(); }
+      log(`gambar ${++n}/${its.length}`); await tick(); }
     const jpg=await new Promise(res=>c.toBlob(res,'image/jpeg',0.85)), name='su_susunan.jpg';
     const imgs=[], dxf=dxf2k(result.items,result.cols,result.gap,imgs,{name,x0:X0,y0:Y1-H*sp,sp,W,H});
     download(OUTNAME+'.dxf',new Blob([dxf],{type:'application/dxf'})); setTimeout(()=>download(name,jpg),700);
