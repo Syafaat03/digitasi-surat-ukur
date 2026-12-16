@@ -1115,6 +1115,15 @@ function dxf2k(items,cols,gap,imgs,comp,ul){
     w(0,'IMAGE');w(5,m.hE);w(330,hMS);w(100,'AcDbEntity');w(8,'GAMBAR');w(100,'AcDbRasterImage');w(90,0);
     w(10,f6(comp.x0));w(20,f6(comp.y0));w(30,0);w(11,P);w(21,0);w(31,0);w(12,0);w(22,P);w(32,0);w(13,comp.W);w(23,comp.H);
     w(340,m.hD);w(70,3);w(280,0);w(281,50);w(282,50);w(283,0);w(360,m.hR);w(71,1);w(91,2);w(14,-0.5);w(24,-0.5);w(14,comp.W-0.5);w(24,comp.H-0.5); }
+  for(const m of imgs){ const it=m.it, t=it&&it.tf; if(!t) continue; // raster per halaman: satu IMAGE per sketsa, tepat di bawah digitasi bidangnya
+    m.hE=m.hE||H(); m.hD=m.hD||H(); m.hR=m.hR||H();
+    const q=tfPt(t,0,t.H), s=(t.mpp*t.k).toPrecision(14); // titik sisip = kiri-bawah gambar; vektor U/V = meter per piksel searah sumbu gambar
+    w(0,'IMAGE');w(5,m.hE);w(330,hMS);w(100,'AcDbEntity');w(8,'GAMBAR');w(100,'AcDbRasterImage');w(90,0);
+    w(10,f6(q[0]+it.ox));w(20,f6(q[1]+it.oy));w(30,0);
+    w(11,(s*t.ca).toPrecision(14));w(21,(s*t.sa).toPrecision(14));w(31,0);
+    w(12,(-s*t.sa).toPrecision(14));w(22,(s*t.ca).toPrecision(14));w(32,0);
+    w(13,t.W);w(23,t.H);
+    w(340,m.hD);w(70,3);w(280,0);w(281,50);w(282,50);w(283,0);w(360,m.hR);w(71,1);w(91,2);w(14,-0.5);w(24,-0.5);w(14,t.W-0.5);w(24,t.H-0.5); }
   const uls=[];
   if(window.SU_FRAME) for(const it of items){ const t=it.tf; if(!t) continue; poly('FRAME',[[0,0],[t.W,0],[t.W,t.H],[0,t.H]].map(([a,b])=>{ const q=tfPt(t,a,b); return [q[0]+it.ox,q[1]+it.oy]; }),true); }
   if(ul) for(const it of items){ const t=it.tf; if(!t) continue;
@@ -1211,8 +1220,30 @@ $('dlulzip').addEventListener('click',async()=>{
   }catch(err){ log('!! '+err.message); }
   $('dlulzip').disabled=false;
 });
+$('dlras').addEventListener('click',async()=>{ // utama: PDF dipecah per halaman sketsa -> gambar JPG -> raster IMAGE per bidang di DXF (lebih ringan dari PDF underlay bila bidangnya banyak)
+  if(!result) return;
+  $('dlras').disabled=true;
+  try{
+    const its=result.items.filter(i=>i.tf);
+    const imgs=its.map((it,i)=>({it,nm:'sketsa_'+String(i+1).padStart(3,'0')+'_hal'+(it.tf.pg+1)+'_'+String(it.r.nib||it.r.no_su||'bidang').replace(/[^\w\-]+/g,'_')+'.jpg'}));
+    window.SU_FRAME=true; const dxf=dxf2k(result.items,result.cols,result.gap,imgs,null,null); window.SU_FRAME=false;
+    log('Mengubah '+its.length+' halaman sketsa menjadi gambar raster...');
+    const z=new JSZip(); z.file(OUTNAME+'.dxf',dxf);
+    let n=0;
+    for(const m of imgs){ const t=m.it.tf, page=await pdf.getPage(t.pg+1), vp=page.getViewport({scale:DPI/72});
+      const c0=document.createElement('canvas'); c0.width=t.W; c0.height=t.H; const g0=c0.getContext('2d'); g0.fillStyle='#fff'; g0.fillRect(0,0,t.W,t.H);
+      await page.render({canvasContext:g0,viewport:vp}).promise;
+      let cv=c0; if(t.flip){ cv=document.createElement('canvas'); cv.width=t.W; cv.height=t.H; const g1=cv.getContext('2d'); g1.translate(t.W,t.H); g1.rotate(Math.PI); g1.drawImage(c0,0,0); }
+      z.file(m.nm,await new Promise(res=>cv.toBlob(res,'image/jpeg',0.85)));
+      log('gambar '+ ++n+'/'+its.length+' ('+m.nm+')',true); await tick(); }
+    z.file('BACA_DULU.txt','1. Ekstrak ZIP ini SEMUA ke satu folder.\r\n2. Buka '+OUTNAME+'.dxf dari folder hasil ekstrak (jangan dari dalam ZIP). Gambar sketsa per halaman (layer GAMBAR) otomatis termuat dari folder yang sama, sudah tersusun mengikuti grid digitasi.\r\nJangan ganti nama file .jpg-nya. Bila gambar terasa berat, bekukan (freeze) layer GAMBAR atau unload gambar yang tidak dipakai lewat perintah IMAGE.\r\n');
+    download(OUTNAME+'.zip',await z.generateAsync({type:'blob',compression:'STORE'}));
+    log('Selesai: '+OUTNAME+'.zip berisi '+OUTNAME+'.dxf + '+its.length+' gambar sketsa per halaman (raster, layer GAMBAR). Ekstrak SEMUA ke satu folder, lalu buka DXF dari folder itu.');
+  }catch(err){ log('!! '+err.message); }
+  $('dlras').disabled=false;
+});
 $('dlimg').addEventListener('click',async()=>{
-  if(!result) return; $('dlimg').disabled=true; $('dlul').disabled=true; $('dlulzip').disabled=true; log('Menyusun semua sketsa menjadi satu gambar besar...');
+  if(!result) return; $('dlimg').disabled=true; $('dlul').disabled=true; $('dlulzip').disabled=true; $('dlras').disabled=true; log('Menyusun semua sketsa menjadi satu gambar besar...');
   try{
     const its=result.items.filter(i=>i.tf); build(result.items,result.cols,result.gap);
     const cor=it=>{ const t=it.tf; return [[0,0],[t.W,0],[t.W,t.H],[0,t.H]].map(([a,b])=>{ const q=tfPt(t,a,b); return [q[0]+it.ox,q[1]+it.oy]; }); };
@@ -1234,7 +1265,7 @@ $('dlimg').addEventListener('click',async()=>{
     download(OUTNAME+'.dxf',new Blob([dxf],{type:'application/dxf'})); setTimeout(()=>download(name,jpg),700);
     log(`Selesai: 2 file, ${OUTNAME}.dxf dan ${name} (${W}x${H} px). Simpan keduanya di FOLDER YANG SAMA, lalu buka DXF di CAD. Layer GAMBAR = scan sketsa tersusun. Bila browser menanyakan izin unduh banyak file, pilih Izinkan.`);
   }catch(err){ log('!! '+err.message); }
-  $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false;
+  $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; $('dlras').disabled=false;
 });
 
 $('datafile').addEventListener('change',async e=>{
@@ -1260,7 +1291,7 @@ $('run').addEventListener('click',async()=>{
   const fit=$('fit').checked, closep=$('closep').checked;
   const mpp=25.4/DPI*scale/1000;
   EPS=Math.max(0.5,(+$('neat').value||1.2)/mpp); SNAP=3*EPS; MINL=(+$('minl').value||0)/mpp; VWA=15*(+$('neat').value||1.2)/(mpp*mpp); ROADMIN=2.5/mpp; ROADMAX=20/mpp;
-  $('run').disabled=true; $('dl').disabled=true; $('dlzip').disabled=true; $('dltet').disabled=true; $('dlimg').disabled=true; $('dlul').disabled=true; $('dlulzip').disabled=true;
+  $('run').disabled=true; $('dl').disabled=true; $('dlzip').disabled=true; $('dltet').disabled=true; $('dlimg').disabled=true; $('dlul').disabled=true; $('dlulzip').disabled=true; $('dlras').disabled=true;
   log(`Memproses ${rows.length} bidang...`,true);
   OCR.on=false;
   // Default: cocokkan menurut URUTAN (baris Excel ke-n -> halaman sketsa 2n).
@@ -1270,7 +1301,7 @@ $('run').addEventListener('click',async()=>{
   const needMatch=rows.length===0||rows.every(r=>!r.halaman_sketsa)||(!!FILEROWS&&rows.some(r=>!r.halaman_sketsa));
   const useNb=false, useSU=wantOCR&&needMatch;
   if(!wantOCR&&!rows.length){ log('!! Tidak ada data bidang: muat Excel/CSV dulu, atau nyalakan "Cocokkan halaman dengan OCR" di Pengaturan lanjutan agar data dibaca dari PDF.',true);
-    $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; return; }
+    $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; $('dlras').disabled=false; return; }
   if(!wantOCR&&rows.some(r=>!r.halaman_sketsa)){
     let n=0; rows.forEach((r,i)=>{ if(!r.halaman_sketsa){ r.halaman_sketsa=String(2*i+2); n++; } }); setCSV(rows); window.SEQMODE=true;
     log(`Dicocokkan menurut URUTAN tanpa OCR: ${n} baris belum punya halaman_sketsa, baris Excel ke-n memakai halaman sketsa 2n. Pastikan urutan Excel = urutan PDF (data SU lalu sketsa). Bila urutan tidak cocok, nyalakan "Cocokkan halaman dengan OCR" di Pengaturan lanjutan lalu Proses lagi.`,true);
@@ -1367,7 +1398,7 @@ $('run').addEventListener('click',async()=>{
   preview(items,cols,gap);
   result={items,cols,gap};
   log(`Selesai: ${items.length} bidang.`);
-  $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false;
+  $('run').disabled=false; $('dl').disabled=false; $('dlzip').disabled=false; $('dltet').disabled=false; $('dlimg').disabled=false; $('dlul').disabled=false; $('dlulzip').disabled=false; $('dlras').disabled=false;
 });
 
 $('go').addEventListener('click',async()=>{
@@ -1375,7 +1406,7 @@ $('go').addEventListener('click',async()=>{
   $('go').disabled=true; $('run').click();
   await new Promise(r=>setTimeout(r,400));
   while($('run').disabled) await new Promise(r=>setTimeout(r,500));
-  if(result) $('dlulzip').click(); else log('!! Tidak ada hasil untuk diunduh.');
+  if(result) $('dlras').click(); else log('!! Tidak ada hasil untuk diunduh.');
   $('go').disabled=false;
 });
 $('dl').addEventListener('click',()=>{
